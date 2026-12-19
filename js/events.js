@@ -43,9 +43,18 @@
   }
 
   // ───────── 文字說明 ─────────
-  function phrase(item, cond) {
-    if (cond && cond.flag) return `你有「${D.habitName[cond.flag] || cond.flag}」的習慣`;
-    if (cond && cond.noflag) return `你沒有${D.habitName[cond.noflag] || cond.noflag}`;
+  // 旗標的中文說法（不會讓英文代號出現在畫面上）
+  const hname = (f) => D.habitName[f] || (D.flagName && D.flagName[f]) || '一個好習慣';
+  const hasPhrase = (f) => { const n = hname(f); return /^有/.test(n) ? `你${n}` : `你有「${n}」的習慣`; };
+  const lackPhrase = (f) => { const n = hname(f); return /^有/.test(n) ? `你還沒${n}` : `你還沒有「${n}」的習慣`; };
+  function phrase(item, cond, st0) {
+    if (cond && cond.flag) return hasPhrase(cond.flag);
+    if (cond && cond.noflag) return `你沒有${hname(cond.noflag)}`;
+    if (cond && cond.any) {
+      // 「其中一個達到就好」：說出真的達到的是哪一個
+      const hit = st0 && cond.any.find((c) => C.check(st0, c).ok);
+      if (hit) return phrase(C.check(st0, hit), hit, st0);
+    }
     if (item.numeric && item.have != null && item.label && !item.label.includes('，或')) {
       const name = item.label.replace(/ ≥ \d+/, '');
       return `你的${name} ${item.have}（達到 ${item.need}）`;
@@ -53,10 +62,10 @@
     return `你符合「${item.label}」`;
   }
   function failPhrase(item, cond) {
-    if (cond && cond.flag) return `你還沒有「${D.habitName[cond.flag] || cond.flag}」的習慣`;
-    if (cond && cond.noflag) return `你${D.habitName[cond.noflag] || cond.noflag}`;
+    if (cond && cond.flag) return lackPhrase(cond.flag);
+    if (cond && cond.noflag) return `你${hname(cond.noflag)}`;
     if (cond && cond.any) {
-      const flags = cond.any.filter((c) => c.flag).map((c) => D.habitName[c.flag] || c.flag);
+      const flags = cond.any.filter((c) => c.flag).map((c) => hname(c.flag));
       const stats = cond.any.filter((c) => c.s).map((c) => `${D.statName[c.s]} ≥ ${c.min}`);
       return `你沒有達到「${stats.concat(flags).join('，或')}」`;
     }
@@ -134,7 +143,7 @@
       prob.ev.items.forEach((it, idx) => { if (!it.ok) item.explain.push(failPhrase(it, d.avoid[idx]) + '。'); });
     }
     if (leaked) {
-      const parts = prob.ev.items.map((it, idx) => phrase(it, d.avoid[idx]));
+      const parts = prob.ev.items.map((it, idx) => phrase(it, d.avoid[idx], st));
       item.explain.push(`你已經很注意了（${parts.join('、')}），但這次還是碰上了（${pct(prob.leak)} 的機會）。`);
     }
     const eff = Object.assign({}, d.effects || {});
@@ -168,17 +177,22 @@
 
   function avoidedItem(st, d, prob) {
     const item = makeItem(d, 'avoided');
-    const parts = prob.ev.items.map((it, idx) => phrase(it, d.avoid[idx]));
+    // 只說真的達到的條件；一個都沒達到，就是運氣好躲過
+    const parts = prob.ev.items.map((it, idx) => (it.ok ? phrase(it, d.avoid[idx], st) : null)).filter(Boolean);
     if (d.kind === 'scam') {
       item.scam = scamView(st, d, true);
       if (st.flags.lifelong_friend && d.friendHelps && !C.evaluate(st, [{ s: 'literacy', min: d.need }]).ok) item.explain.push('你的好朋友提醒你：「這是詐騙！」你馬上封鎖了對方。');
       else if (st.flags.family_code && d.codeHelps && !C.evaluate(st, [{ s: 'literacy', min: d.need }]).ok) item.explain.push('你問對方家裡的暗號，對方答不出來，馬上掛斷了。');
-      else if (d.need) item.explain.push(`你的識讀力 ${Math.round(st.stats.literacy)}（超過 ${d.need}），一看就知道是詐騙，直接封鎖了！`);
-      else item.explain.push(`你的理財力 ${Math.round(st.stats.finance)}（超過 ${d.needFinance}），知道「靠拉人賺錢」不是真的工作，拒絕了！`);
+      else if (d.need && st.stats.literacy >= d.need) item.explain.push(`你的識讀力 ${Math.round(st.stats.literacy)}（超過 ${d.need}），一看就知道是詐騙，直接封鎖了！`);
+      else if (d.need) item.explain.push(`你覺得怪怪的，先問了家人，才知道是詐騙，好險！不過你的識讀力 ${Math.round(st.stats.literacy)} 還不到 ${d.need}，下次要更小心。`);
+      else if (st.stats.finance >= d.needFinance) item.explain.push(`你的理財力 ${Math.round(st.stats.finance)}（超過 ${d.needFinance}），知道「靠拉人賺錢」不是真的工作，拒絕了！`);
+      else item.explain.push(`你剛好沒錢加入，躲過了一劫。不過你的理財力 ${Math.round(st.stats.finance)} 還不到 ${d.needFinance}，下次要記得：「靠拉人賺錢」不是真的工作。`);
       st.ev.scamSeen++;
       st.ev.scamSpotted++;
     } else {
-      item.explain.push(`${parts.join('、')}，這次「${d.title}」沒有找上你。`);
+      if (parts.length) item.explain.push(`${parts.join('、')}，這次「${d.title}」沒有找上你。`);
+      else item.explain.push(`這次運氣不錯，「${d.title}」沒有找上你。`);
+      if (!prob.met) prob.ev.items.forEach((it, idx) => { if (!it.ok) item.explain.push('不過要小心：' + failPhrase(it, d.avoid[idx]) + '。'); });
     }
     return item;
   }
@@ -336,7 +350,7 @@
     const item = makeItem(d, 'good');
     if (d.need) {
       const ev = C.evaluate(st, d.need);
-      const parts = ev.items.map((it, idx) => phrase(it, d.need[idx]));
+      const parts = ev.items.map((it, idx) => phrase(it, d.need[idx], st));
       item.explain.push(`因為${parts.join('、')}，好運找上你了！`);
     }
     if (d.special === 'mentor') {

@@ -23,6 +23,7 @@
     learner: '持續學新技能', ai_skill: '學會使用 AI 工具', insured: '有買保險', family_code: '和家人約好暗號',
     lifelong_friend: '有一輩子的好朋友（朋友會提醒你）', quake_kit: '準備防災包', phone_rule: '和家人約好手機使用時間',
     cert_tech: '有技術證照', fall_safe: '做肌力運動或在家裝扶手', phone_free: '整天滑手機',
+    addicted: '沉迷手機遊戲', parttimer: '有在打工',
   };
 
   D.events = [

@@ -57,8 +57,8 @@
       return { ok: have >= c.score, label: `${ctx.scoreName || '成績'} ≥ ${c.score}`, have, need: c.score, gap: c.score - have, numeric: true };
     }
     if (c.edu) return { ok: eduHas(state, c.edu), label: `需要${c.edu}學歷`, gap: 999 };
-    if (c.flag) return { ok: !!state.flags[c.flag], label: `需要${D.flagName[c.flag] || c.flag}`, gap: 999 };
-    if (c.noflag) return { ok: !state.flags[c.noflag], label: `已經有${D.flagName[c.noflag] || '了'}`, gap: 999, hidden: true };
+    if (c.flag) return { ok: !!state.flags[c.flag], label: `需要${D.flagName[c.flag] || (D.habitName && D.habitName[c.flag]) || '特定條件'}`, gap: 999 };
+    if (c.noflag) return { ok: !state.flags[c.noflag], label: `已經有${D.flagName[c.noflag] || (D.habitName && D.habitName[c.noflag]) || '了'}`, gap: 999, hidden: true };
     if (c.talent) {
       const t = D.talents.find((x) => x.id === c.talent);
       return { ok: state.talent === c.talent, label: `需要${t ? t.name : c.talent}卡`, gap: 999 };
