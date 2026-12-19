@@ -723,6 +723,8 @@
           <div class="fc-btns">
             ${btn('buy', 'deposit', 10000, '存入 1 萬', !cashOk)}
             ${btn('buy', 'deposit', 100000, '存入 10 萬', st.money < 100000)}
+            ${btn('buy', 'deposit', 1000000, '存入 100 萬', st.money < 1000000)}
+            ${btn('buy', 'deposit', 10000000, '存入 1000 萬', st.money < 10000000)}
             ${btn('buy', 'deposit', Math.floor(st.money / 2), '存入一半現金', st.money < 2000)}
             ${btn('sell', 'deposit', 0, '全部領出', st.inv.deposit < 1)}
           </div>
@@ -747,6 +749,8 @@
                    <div class="fc-btns">
                      ${btn('buy', a.id, 10000, '買 1 萬', !cashOk)}
                      ${btn('buy', a.id, 100000, '買 10 萬', st.money < 100000)}
+                     ${btn('buy', a.id, 1000000, '買 100 萬', st.money < 1000000)}
+                     ${btn('buy', a.id, 10000000, '買 1000 萬', st.money < 10000000)}
                      <button class="btn tiny allin" data-op="allin" data-id="${a.id}" ${st.money < 1000 ? 'disabled' : ''}>🔥 All in 全部買</button>
                      ${btn('sell', a.id, 0, '全部賣出', val < 1)}
                    </div>`
