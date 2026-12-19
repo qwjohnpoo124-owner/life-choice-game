@@ -318,6 +318,8 @@
       case 'single': h.cool.meet = st.age + 6; break;
       case 'marry': h.partner = 'married'; st.flags.married = true; break;
       case 'breakup': h.partner = null; h.cool.meet = st.age + 3; break;
+      case 'wait_marry': h.cool.marry = st.age + 2; break;
+      case 'wait_kid': h.cool.kid = st.age + 2; break;
       case 'no_kids': st.flags.no_kids = true; break;
       case 'baby': {
         const names = ['小安', '小樂', '小晴', '小宇', '小禾', '小橙'];
@@ -446,23 +448,24 @@
     }
     // 遇到想一起生活的人：人緣越高越常出現
     if (!h.partner && a >= 22 && a <= 45 && (h.cool.meet || 0) <= a && r.chance(qp(0.06 + st.stats.social / 350))) front.push('meet_partner');
-    if (h.partner === 'dating' && a >= 25 && a <= 45 && h.since < a && r.chance(0.6)) front.push('marry');
+    if (h.partner === 'dating' && a >= 25 && a <= 45 && h.since < a && (h.cool.marry || 0) <= a && r.chance(0.6)) front.push('marry');
     const lastKid = h.kids.length ? h.kids[h.kids.length - 1].born : -99;
-    if (h.partner === 'married' && a >= 28 && a <= 42 && h.kids.length < 3 && !st.flags.no_kids && a - lastKid >= 2 && r.chance(qp(0.55))) front.push('have_kid');
+    if (h.partner === 'married' && a >= 28 && a <= 42 && h.kids.length < 3 && !st.flags.no_kids && a - lastKid >= 2 && (h.cool.kid || 0) <= a && r.chance(qp(0.55))) front.push('have_kid');
     // 替孩子做選擇（每 2 回合一次）
-    const inRange = (lo, hi) => h.kids.findIndex((k) => !k.grown && a - k.born >= lo && a - k.born <= hi);
+    const inRange = (lo, hi, id) => h.kids.findIndex((k) => !k.grown && !k.flags['asked_' + id] && a - k.born >= lo && a - k.born <= hi);
     if (h.kids.length && (h.cool.kidCard || 0) <= st.round && r.chance(0.8)) {
       const opts = [];
-      if (inRange(6, 12) >= 0) opts.push(['kid_after', inRange(6, 12)]);
-      if (inRange(4, 10) >= 0) opts.push(['kid_talent', inRange(4, 10)]);
-      if (inRange(12, 18) >= 0) opts.push(['kid_cram', inRange(12, 18)]);
+      if (inRange(6, 12, 'kid_after') >= 0) opts.push(['kid_after', inRange(6, 12, 'kid_after')]);
+      if (inRange(4, 10, 'kid_talent') >= 0) opts.push(['kid_talent', inRange(4, 10, 'kid_talent')]);
+      if (inRange(12, 18, 'kid_cram') >= 0) opts.push(['kid_cram', inRange(12, 18, 'kid_cram')]);
       const phoneKid = h.kids.findIndex((k) => !k.grown && !k.flags.phoneAsked && a - k.born >= 10 && a - k.born <= 14);
       if (phoneKid >= 0) opts.push(['kid_phone', phoneKid]);
-      if (!st.flags.kid_scam_taught && !used('kid_scam') && inRange(8, 11) >= 0) opts.push(['kid_scam', inRange(8, 11)]);
+      if (!st.flags.kid_scam_taught && !used('kid_scam') && inRange(8, 11, 'kid_scam') >= 0) opts.push(['kid_scam', inRange(8, 11, 'kid_scam')]);
       if (opts.length) {
         const [id, idx] = r.pick(opts);
         h.focus = idx;
         if (id === 'kid_phone') h.kids[idx].flags.phoneAsked = true;
+        h.kids[idx].flags['asked_' + id] = true;
         rd.queue.push(id);
         h.cool.kidCard = st.round + gap(2);
       }

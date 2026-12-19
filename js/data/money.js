@@ -39,7 +39,7 @@
   const kidStages = ['s7', 's8', 's9'];
   const cards = [
     {
-      id: 'meet_partner', manual: true, stages: adult, icon: '💞', title: '遇到想一起生活的人',
+      id: 'meet_partner', manual: true, repeat: true, stages: adult, icon: '💞', title: '遇到想一起生活的人',
       text: '你認識了一個很聊得來的人，和他在一起很自在。要開始交往嗎？',
       options: [
         { label: '開始交往', effects: { happy: 5, social: 2 }, op: 'dating', result: '你們開始交往了，生活多了一個可以分享的人。' },
@@ -48,29 +48,29 @@
       tip: '單身、成家、有沒有小孩，都能過得很好，沒有標準答案。',
     },
     {
-      id: 'marry', manual: true, stages: adult, icon: '💍', title: '要結婚嗎？',
+      id: 'marry', manual: true, repeat: true, stages: adult, icon: '💍', title: '要結婚嗎？',
       text: '你們交往一段時間了，聊到未來的打算。',
       options: [
         { label: '公證結婚，請家人吃頓飯', effects: { happy: 6, money: -30000 }, op: 'marry', result: '簡單又溫馨，省下的錢可以當家庭的第一筆存款。' },
         { label: '辦小型喜宴', effects: { happy: 8, social: 3, money: -80000 }, op: 'marry', result: '親友都來祝福你們，禮金也補貼了一部分開銷。' },
         { label: '辦盛大的喜宴', req: [{ money: 300000 }], effects: { happy: 9, social: 5, money: -300000 }, op: 'marry', result: '好熱鬧的婚禮！不過也花掉了一大筆錢。' },
-        { label: '繼續交往就好', effects: { happy: 1 }, result: '你們覺得現在這樣很好。' },
+        { label: '繼續交往就好', effects: { happy: 1 }, op: 'wait_marry', result: '你們覺得現在這樣很好，過幾年再聊聊看。' },
         { label: '覺得不適合，和平分開', effects: { happy: -6 }, op: 'breakup', result: '分開很難過，但你知道這是對彼此好的決定。' },
       ],
       tip: '結婚後，房租和生活費可以兩個人一起分擔。喜宴辦多大，量力而為就好。',
     },
     {
-      id: 'have_kid', manual: true, stages: adult, icon: '🍼', title: '要不要生小孩？',
+      id: 'have_kid', manual: true, repeat: true, stages: adult, icon: '🍼', title: '要不要生小孩？',
       text: '你們討論要不要成為爸爸媽媽。小孩會帶來很多快樂，也需要很多錢和陪伴的時間。',
       options: [
         { label: '想要一個孩子', effects: { happy: 10 }, op: 'baby', result: '寶寶出生了！你領到約 10 萬元的生育給付和補助。' },
-        { label: '現在先不要', effects: {}, result: '你們想再等等看。' },
+        { label: '現在先不要', effects: {}, op: 'wait_kid', result: '你們想再等等看，過幾年再討論。' },
         { label: '我們決定不生小孩', effects: { happy: 2 }, op: 'no_kids', result: '你們決定把時間留給彼此和自己想做的事。' },
       ],
       tip: '養一個孩子到 22 歲，大約要花 300 多萬元，還有很多陪伴的時間。',
     },
     {
-      id: 'parental_leave', manual: true, stages: adult, icon: '🧸', title: '要請育嬰假嗎？',
+      id: 'parental_leave', manual: true, repeat: true, stages: adult, icon: '🧸', title: '要請育嬰假嗎？',
       text: '寶寶剛出生，要不要請育嬰留職停薪半年，在家陪寶寶？',
       options: [
         { label: '請育嬰假半年', effects: { happy: 6, social: 1 }, op: 'leave', result: '這半年收入少了一點（政府會補貼部分薪水），但你陪寶寶度過了最重要的時光。' },
@@ -79,7 +79,7 @@
       tip: '爸爸媽媽都可以請育嬰假，期間有育嬰留職停薪津貼。',
     },
     {
-      id: 'childcare', manual: true, stages: adult, icon: '🏠', title: '誰來帶孩子？',
+      id: 'childcare', manual: true, repeat: true, stages: adult, icon: '🏠', title: '誰來帶孩子？',
       text: '寶寶 0 到 2 歲，白天要有人照顧。',
       options: [
         { label: '抽公共托嬰（便宜，要抽籤）', chance: { p: 0.3, ok: { effects: { happy: 3 }, op: 'care_public', result: '抽中了！每年大約只要 6 萬元。' }, fail: { effects: { happy: -2 }, op: 'care_private', result: '沒抽中，只好找私立托嬰，每年大約 18 萬元。' } } },
@@ -89,7 +89,7 @@
       tip: '公共托嬰比較便宜但要抽籤，每個家庭可以選適合自己的方式。',
     },
     {
-      id: 'kid_after', manual: true, kidCard: true, stages: kidStages, icon: '🎒', title: '孩子放學後去哪裡？',
+      id: 'kid_after', manual: true, repeat: true, kidCard: true, stages: kidStages, icon: '🎒', title: '孩子放學後去哪裡？',
       text: '你小時候也遇過這個選擇。現在換你幫孩子決定。',
       options: [
         { label: '送安親班', effects: { money: -60000, happy: 1 }, kid: { study: 4, happy: -2 }, result: '孩子在安親班寫完功課，你下班也輕鬆一點。' },
@@ -99,7 +99,7 @@
       tip: '陪伴是給孩子最好的禮物。',
     },
     {
-      id: 'kid_talent', manual: true, kidCard: true, stages: kidStages, icon: '🎨', title: '孩子要上才藝班嗎？',
+      id: 'kid_talent', manual: true, repeat: true, kidCard: true, stages: kidStages, icon: '🎨', title: '孩子要上才藝班嗎？',
       text: '同學都在學才藝，孩子問你他可不可以也去學。',
       options: [
         { label: '學孩子自己喜歡的才藝', effects: { money: -40000 }, kid: { happy: 6, study: 1 }, result: '孩子每次上課都好期待！' },
@@ -109,7 +109,7 @@
       tip: '才藝最重要的是孩子自己喜歡。',
     },
     {
-      id: 'kid_cram', manual: true, kidCard: true, stages: kidStages, icon: '📝', title: '孩子要補習嗎？',
+      id: 'kid_cram', manual: true, repeat: true, kidCard: true, stages: kidStages, icon: '📝', title: '孩子要補習嗎？',
       text: '孩子的段考成績出來了。',
       options: [
         { label: '補很多科', effects: { money: -100000 }, kid: { study: 6, happy: -6 }, result: '成績進步了，但孩子每天都好累。' },
@@ -119,7 +119,7 @@
       tip: '補習不是越多越好，找到適合的讀書方法更重要。',
     },
     {
-      id: 'kid_phone', manual: true, kidCard: true, stages: kidStages, icon: '📱', title: '孩子想要第一支手機',
+      id: 'kid_phone', manual: true, repeat: true, kidCard: true, stages: kidStages, icon: '📱', title: '孩子想要第一支手機',
       text: '孩子說班上同學都有手機了。',
       options: [
         { label: '買給他，一起訂使用規則', effects: { money: -10000 }, kid: { happy: 3 }, kidFlag: 'phoneRule', result: '孩子遵守約定，時間到就把手機放下。' },
