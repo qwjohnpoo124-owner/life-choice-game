@@ -1,0 +1,9 @@
+# 原始大圖（網頁用的是 img/ 的 WebP）
+assets/
+image/
+deliveries/
+# 企劃與美術需求文件不公開
+*.md
+!README.md
+.claude/
+__pycache__/
