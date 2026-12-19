@@ -747,6 +747,7 @@
                    <div class="fc-btns">
                      ${btn('buy', a.id, 10000, '買 1 萬', !cashOk)}
                      ${btn('buy', a.id, 100000, '買 10 萬', st.money < 100000)}
+                     <button class="btn tiny allin" data-op="allin" data-id="${a.id}" ${st.money < 1000 ? 'disabled' : ''}>🔥 All in 全部買</button>
                      ${btn('sell', a.id, 0, '全部賣出', val < 1)}
                    </div>`
                 : `<ul class="reqs"><li class="no">✘ 理財力 ≥ ${a.finance}（你目前 ${f}）</li></ul>`}
@@ -801,14 +802,24 @@
       </div>`;
     panel.querySelectorAll('[data-op]').forEach(
       (b) =>
-        (b.onclick = () =>
+        (b.onclick = () => {
+          const { op, id } = b.dataset;
+          if (op === 'allin') {
+            // 全部現金買同一個標的：先提醒風險，確定才買
+            const a = D.assetById[id];
+            const cash = Math.floor(st.money);
+            if (!window.confirm(`要把全部現金 ${C.fmtMoney(cash)} 都買進「${a.name}」嗎？\n\n💡 雞蛋不要放同一個籃子：如果它大跌，你的錢會一起變少。`)) return;
+            act(() => { M.buy(st, id, cash); });
+            return;
+          }
           act(() => {
-            const { op, id, amt } = b.dataset;
+            const { amt } = b.dataset;
             if (op === 'buy') M.buy(st, id, +amt);
             if (op === 'sell') M.sell(st, id);
             if (op === 'dca') M.setDca(st, +amt);
             if (op === 'prepay') M.prepay(st, id, +amt);
-          }))
+          });
+        })
     );
     panel.querySelector('#done').onclick = () => { ui.finance = false; render(); };
   }

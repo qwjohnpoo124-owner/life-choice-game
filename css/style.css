@@ -502,3 +502,5 @@ img { -webkit-user-drag: none; }
 .mn small, .mj small, .mcol h4 small { font-size: max(11.5px, 0.78em); }
 .mg-note, .map-legend .mn { font-size: max(12px, 0.75em); }
 .stat.money .assets { font-size: max(11.5px, 0.75em); }
+.btn.allin { background: #ffe1d6; border-color: #e0582f; color: #b23a14; font-weight: 800; }
+.btn.allin:disabled { background: #f3eee8; border-color: #d8cfc4; color: #a89a8a; }
