@@ -23,7 +23,7 @@
   }
   function applyVol() {
     if (!ctx) return;
-    musicGain.gain.value = cfg.muted || !cfg.music ? 0 : cfg.musicVol * 0.22;
+    musicGain.gain.value = cfg.muted || !cfg.music ? 0 : cfg.musicVol * 0.4;
     sfxGain.gain.value = cfg.muted || !cfg.sfx ? 0 : cfg.sfxVol * 0.5;
   }
   const hz = (midi) => 440 * Math.pow(2, (midi - 69) / 12);
@@ -144,14 +144,38 @@
     nextT = ctx.currentTime + 0.1;
     timer = setInterval(schedule, 60);
   }
-  // 瀏覽器規定要使用者點過畫面才能出聲
+  // 瀏覽器規定要使用者點過畫面才能出聲。
+  // 手機要在「手指放開」（touchend / click）時才算數，所以每種都聽，直到真的出聲為止。
+  const UNLOCK_EV = ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'];
   function unlock() {
     if (!audio()) return;
-    if (ctx.state === 'suspended') ctx.resume();
+    if (ctx.state !== 'running') ctx.resume().then(onRunning, () => {});
+    else onRunning();
     if (cur && !timer) startLoop();
   }
-  document.addEventListener('pointerdown', unlock, true);
-  document.addEventListener('keydown', unlock, true);
+  function onRunning() {
+    if (!ctx || ctx.state !== 'running') return;
+    UNLOCK_EV.forEach((ev) => document.removeEventListener(ev, unlock, true));
+    const g = document.getElementById('tapStart');
+    if (g) g.remove();
+  }
+  UNLOCK_EV.forEach((ev) => document.addEventListener(ev, unlock, true));
+
+  // 一打開就試著出聲；瀏覽器不准的話，蓋一層「點一下開始」，點了就有音樂
+  function boot() {
+    if (!audio()) return;
+    if (cur && !timer) startLoop();
+    if (ctx.state === 'running') return;
+    ctx.resume().then(onRunning, () => {});
+    setTimeout(() => {
+      if (!ctx || ctx.state === 'running' || document.getElementById('tapStart')) return;
+      const g = document.createElement('div');
+      g.id = 'tapStart';
+      g.innerHTML = '<div class="tap-card"><div class="tap-title">人生選擇題</div><div class="tap-hand">👆</div><div class="tap-text">點一下畫面開始</div><div class="tap-sub">（會播放背景音樂，右下角可以調整或關掉）</div></div>';
+      g.addEventListener('click', () => { unlock(); g.remove(); sfx('title'); });
+      document.body.appendChild(g);
+    }, 150);
+  }
 
   // ───────── 朗讀 ─────────
   let voice = null;
@@ -209,8 +233,9 @@
     if ($('sSpeak')) $('sSpeak').onchange = (e) => { cfg.speak = e.target.checked; if (!cfg.speak && window.speechSynthesis) speechSynthesis.cancel(); upd(); };
     $('sMute').onclick = () => { cfg.muted = !cfg.muted; if (cfg.muted && window.speechSynthesis) speechSynthesis.cancel(); upd(); };
   }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', panel);
-  else panel();
+  function init() { panel(); boot(); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
 
-  LG.sound = { sfx, music, speak, canSpeak, cfg };
+  LG.sound = { sfx, music, speak, canSpeak, cfg, state: () => (ctx ? ctx.state : 'none'), playing: () => cur && !!timer };
 })(window.LG = window.LG || {});
