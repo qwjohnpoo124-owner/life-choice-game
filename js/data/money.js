@@ -123,7 +123,7 @@
       text: '孩子說班上同學都有手機了。',
       options: [
         { label: '買給他，一起訂使用規則', effects: { money: -10000 }, kid: { happy: 3 }, kidFlag: 'phoneRule', result: '孩子遵守約定，時間到就把手機放下。' },
-        { label: '買給他，隨便他用', effects: { money: -10000 }, kid: { happy: 5, study: -5 }, result: '孩子每天一直滑手機……' },
+        { label: '買給他，讓他自己管理', effects: { money: -10000 }, kid: { happy: 5, study: -5 }, result: '孩子每天一直滑手機……' },
         { label: '上國中再說', effects: {}, kid: { happy: -2 }, result: '孩子有點失望，但也能理解。' },
       ],
       tip: '你小時候遇過的選擇，現在換你幫孩子決定。',
@@ -132,7 +132,7 @@
       id: 'kid_scam', manual: true, kidCard: true, stages: kidStages, icon: '🛡️', title: '要教孩子防詐騙嗎？',
       text: '孩子開始玩線上遊戲了。新聞說很多小朋友被「遊戲點數詐騙」騙。',
       options: [
-        { label: '教孩子「點數序號不給陌生人」', effects: { literacy: 2 }, op: 'kid_scam', result: '你把自己學到的防詐知識教給孩子。你的識讀力越高，孩子就越安全。' },
+        { label: '教孩子防詐騙', effects: { literacy: 2 }, op: 'kid_scam', result: '你把自己學到的防詐知識教給孩子。你的識讀力越高，孩子就越安全。' },
         { label: '孩子還小，以後再說', effects: {}, result: '你覺得孩子應該不會遇到。' },
       ],
       tip: '口訣：點數序號就是錢，不給不認識的人。',
@@ -153,7 +153,7 @@
       options: [
         { label: '去收容所領養', effects: { happy: 10, money: -3000 }, op: 'pet', result: '你帶回了一隻可愛的毛孩，牠一直對你搖尾巴。' },
         { label: '去寵物店買', effects: { happy: 10, money: -30000 }, op: 'pet', result: '你帶回了一隻毛孩。其實收容所也有很多等待被領養的孩子。' },
-        { label: '先不養，養了就要照顧一輩子', effects: { literacy: 1 }, op: 'no_pet', result: '你知道養寵物是一輩子的責任，決定再想想。' },
+        { label: '先不養', effects: { literacy: 1 }, op: 'no_pet', result: '你知道養寵物是一輩子的責任，決定再想想。' },
       ],
       tip: '寵物每年的飼料和醫療約 2 到 3 萬元。養了就要照顧一輩子，以領養代替購買。',
     },
@@ -247,8 +247,8 @@
     { id: 'guarantor', cat: 'money', kind: 'bad', icon: '✍️', title: '朋友請你當保證人', ages: [25, 55], chance: 0.1, special: 'guarantor_hint',
       text: '好朋友要跟銀行借 50 萬元做生意，請你當保證人。',
       choices: [
-        { label: '好啦，幫朋友一次', chance: { p: 0.6, ok: { effects: { social: 4 }, result: '朋友的生意做起來了，也按時還錢。' }, fail: { effects: { social: -6, happy: -8, money: -500000 }, result: '朋友還不出錢，銀行要你這個保證人來還 50 萬元……' } } },
-        { label: '婉拒，保證人的責任太大', effects: { social: -2, finance: 3 }, result: '朋友有點失望，但你知道當保證人等於幫別人背債。' },
+        { label: '答應當保證人', chance: { p: 0.6, ok: { effects: { social: 4 }, result: '朋友的生意做起來了，也按時還錢。' }, fail: { effects: { social: -6, happy: -8, money: -500000 }, result: '朋友還不出錢，銀行要你這個保證人來還 50 萬元……' } } },
+        { label: '婉拒', effects: { social: -2, finance: 3 }, result: '朋友有點失望，但你知道當保證人等於幫別人背債。' },
       ],
       lesson: '當保證人，就是對方還不出來時由你來還。不要輕易幫別人當保證人。' },
     { id: 't_leverage', cat: 'money', kind: 'tempt', icon: '🎰', title: '借錢投資，賺兩倍？', ages: [25, 55],
@@ -262,7 +262,7 @@
     { id: 'gamble_ad', cat: 'money', kind: 'bad', icon: '🎲', title: '「穩賺不賠」的網路賭場', ages: [18, 70], chance: 0.15, avoid: [S('literacy', 50)],
       text: '手機跳出廣告：「線上娛樂城，註冊送 1,000 元，天天穩賺！」',
       choices: [
-        { label: '玩玩看', effects: { money: -200000, happy: -10, social: -3 }, result: '一開始小贏幾次，後來越輸越多，還可能觸法……' },
+        { label: '註冊領 1,000 元', effects: { money: -200000, happy: -10, social: -3 }, result: '一開始小贏幾次，後來越輸越多，還可能觸法……' },
         { label: '檢舉廣告、不理會', effects: { literacy: 3 }, result: '你知道網路賭博是違法的，「穩賺」一定是騙人的。' },
       ],
       lesson: '在台灣，網路賭博是違法的。賭場一定是莊家贏。' },

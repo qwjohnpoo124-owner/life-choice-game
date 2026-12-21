@@ -33,7 +33,7 @@
       mitigate: { req: [F('insured')], money: 0.5, text: '還好你有保險，醫藥費少了一半。' },
       choices: [
         { label: '好好休息', effects: { health: 4 }, result: '你乖乖休息，很快就好了。' },
-        { label: '硬撐著去上課（上班）', effects: { health: -4, study: 1 }, result: '你病得更久了，還傳染給旁邊的人。' },
+        { label: '照常去上課（上班）', effects: { health: -4, study: 1 }, result: '你病得更久了，還傳染給旁邊的人。' },
       ],
       lesson: '生病時好好休息，才會好得快，也不會傳染給別人。' },
     { id: 'myopia', cat: 'health', kind: 'bad', icon: '👓', title: '近視加深', ages: [7, 15], chance: 0.3, avoid: [F('outdoor'), { noflag: 'phone_free' }], maxTimes: 1,
@@ -53,7 +53,7 @@
       choices: [
         { label: '找家人或朋友聊聊', effects: { happy: 6, social: 2 }, result: '說出來之後，心裡輕鬆多了。' },
         { label: '找輔導老師或心理師', effects: { happy: 7, literacy: 1 }, result: '專業的人陪你一起找方法，你慢慢好起來了。' },
-        { label: '自己悶著', effects: { happy: -5, study: -5, health: -5, social: -5 }, result: '你越來越不想說話，各方面都受到影響……' },
+        { label: '先自己消化', effects: { happy: -5, study: -5, health: -5, social: -5 }, result: '你越來越不想說話，各方面都受到影響……' },
       ],
       lesson: '求助是勇敢的事。心情不好時，記得找信任的人聊聊。' },
     { id: 'overwork', cat: 'health', kind: 'bad', icon: '🏥', title: '過勞住院', ages: [25, 55], chance: 0.2, when: [{ hasJob: true }], avoid: [S('health', 55), S('happy', 40)],
@@ -76,8 +76,8 @@
     { id: 't_no_license', cat: 'safety', kind: 'tempt', icon: '🏍️', title: '同學約你騎車', ages: [14, 17],
       text: '同學借了家裡的機車，問你要不要一起騎去兜風。你還沒有駕照。',
       choices: [
-        { label: '拒絕，不能無照騎車', effects: { literacy: 2 }, honest: true, result: '你說「等我考到駕照再說」，同學也覺得有道理。' },
-        { label: '騎一下應該沒關係', honest: false, chance: { p: 0.6, ok: { effects: { happy: 3 }, result: '這次沒被抓到，但你心裡有點怕怕的。' }, fail: { effects: { happy: -6, social: -3, money: -6000 }, result: '被警察攔下來了！家長被罰款，你被罵了一頓。' } } },
+        { label: '不去', effects: { literacy: 2 }, honest: true, result: '你說「等我考到駕照再說」，同學也覺得有道理。' },
+        { label: '一起去兜風', honest: false, chance: { p: 0.6, ok: { effects: { happy: 3 }, result: '這次沒被抓到，但你心裡有點怕怕的。' }, fail: { effects: { happy: -6, social: -3, money: -6000 }, result: '被警察攔下來了！家長被罰款，你被罵了一頓。' } } },
       ],
       lesson: '未滿 18 歲不能考機車駕照，無照騎車家長會被罰款。' },
     { id: 't_drunk_ride', cat: 'safety', kind: 'tempt', icon: '🍺', title: '喝了酒要不要騎車？', ages: [20, 70],
@@ -112,21 +112,21 @@
       text: '班上的同學好像都不理你了。', effects: { happy: -10 },
       choices: [
         { label: '告訴老師或家人', effects: { happy: 7, social: 2 }, result: '大人幫你把事情說開了，你又有朋友了。' },
-        { label: '自己忍著', effects: { happy: -3 }, result: '你一個人默默難過……' },
+        { label: '先不說', effects: { happy: -3 }, result: '你一個人默默難過……' },
       ],
       lesson: '被欺負不是你的錯，一定要告訴信任的大人。' },
     { id: 'addiction', cat: 'school', kind: 'bad', icon: '📱', title: '沉迷手遊和短影音', ages: [9, 18], chance: 0.25, avoid: [{ any: [F('club_habit'), F('exercise_habit')] }], maxTimes: 1,
       text: '你每天一直滑手機，停不下來。',
       choices: [
         { label: '和家人一起設定使用時間', effects: { study: -2, literacy: 2 }, result: '一開始很難，但你慢慢找回自己的時間了。' },
-        { label: '再玩一下就好', effects: { happy: 2 }, flag: 'addicted', result: '「一下」變成好幾個小時……每回合學力 −5、健康 −3，直到你設定使用時間。' },
+        { label: '自己控制就好', effects: { happy: 2 }, flag: 'addicted', result: '「一下」變成好幾個小時……每回合學力 −5、健康 −3，直到你設定使用時間。' },
       ],
       lesson: '手機很好玩，但時間要自己掌握。' },
     { id: 't_group_insult', cat: 'school', kind: 'tempt', icon: '💬', title: '群組裡有人說你壞話', ages: [12, 99], special: 'calm_hint',
       text: '你在群組裡看到有人在說你壞話，好生氣！',
       choices: [
-        { label: '罵回去', chance: { p: 0.8, ok: { effects: { social: -10 }, result: '大家截圖到處傳，你的話被一直留下來。' }, fail: { effects: { social: -10, money: -30000 }, result: '對方告你公然侮辱，你要賠錢。' } } },
-        { label: '冷靜一下，私下好好溝通', effects: { social: 3, literacy: 2 }, result: '你們私下講開了，誤會解除了。' },
+        { label: '在群組回嗆', chance: { p: 0.8, ok: { effects: { social: -10 }, result: '大家截圖到處傳，你的話被一直留下來。' }, fail: { effects: { social: -10, money: -30000 }, result: '對方告你公然侮辱，你要賠錢。' } } },
+        { label: '私下找他談', effects: { social: 3, literacy: 2 }, result: '你們私下講開了，誤會解除了。' },
       ],
       lesson: '網路上講的話會留下來，生氣時先冷靜。' },
     { id: 'privacy', cat: 'school', kind: 'bad', icon: '📍', title: '陌生人私訊糾纏', ages: [10, 99], chance: 0.15, avoid: [S('literacy', 40)],
@@ -140,7 +140,7 @@
       text: '群組裡有人傳「喝醋可以治百病」，還說要趕快轉傳給大家。',
       choices: [
         { label: '先查證再說', effects: { literacy: 4 }, result: '你查了衛福部的網站，發現是假訊息。' },
-        { label: '趕快轉傳', effects: { social: -3 }, result: '後來大家發現是假的，覺得你亂傳。' },
+        { label: '轉傳給家人朋友', effects: { social: -3 }, result: '後來大家發現是假的，覺得你亂傳。' },
         { label: '自己照著做', effects: { health: -10 }, result: '喝了好多醋，胃好痛……' },
       ],
       lesson: '查證再轉傳。可以用衛福部、事實查核中心的網站查一查。' },
@@ -150,14 +150,14 @@
     { id: 't_plagiarism', cat: 'school', kind: 'tempt', icon: '📄', title: '報告要不要直接複製？', ages: [10, 22],
       text: '報告明天就要交了，網路上剛好有一篇寫得很好的文章。',
       choices: [
-        { label: '自己寫、註明參考出處', effects: { study: 3 }, honest: true, result: '你熬夜寫完了，學到很多。' },
+        { label: '自己寫', effects: { study: 3 }, honest: true, result: '你熬夜寫完了，學到很多。' },
         { label: '直接複製貼上', honest: false, chance: { p: 0.5, ok: { effects: {}, result: '沒被發現，但你什麼也沒學到。' }, fail: { effects: { study: -5, social: -3 }, result: '老師發現了，報告成績歸零。' } } },
       ],
       lesson: '引用別人的文章要註明出處，這是尊重，也是誠實。' },
     { id: 't_cheat', cat: 'school', kind: 'tempt', icon: '📝', title: '考試要不要作弊？', ages: [10, 18],
       text: '考試時，旁邊同學的答案卷就在你眼前……',
       choices: [
-        { label: '不作弊，寫自己會的', effects: { literacy: 1 }, honest: true, result: '考不好也沒關係，這是真正的你。' },
+        { label: '寫自己會的', effects: { literacy: 1 }, honest: true, result: '考不好也沒關係，這是真正的你。' },
         { label: '偷看一下', honest: false, chance: { p: 0.7, ok: { effects: {}, result: '沒被抓到，但學力也沒有增加。' }, fail: { effects: { social: -10, happy: -5 }, result: '被老師抓到，記了過。' } } },
       ],
       lesson: '作弊就算沒被抓，學到的東西也不會變多。' },
@@ -167,7 +167,7 @@
       text: '打工的老闆給你的時薪比基本工資還低，也沒幫你保勞健保。', effects: { money: -10000 },
       choices: [
         { label: '打 1955 勞工專線申訴', effects: { money: 8000, literacy: 4 }, result: '勞工局幫你追回了大部分的錢。' },
-        { label: '算了，不想麻煩', effects: { happy: -2 }, result: '你少領了好多錢。' },
+        { label: '先繼續做', effects: { happy: -2 }, result: '你少領了好多錢。' },
       ],
       lesson: '打工也有基本工資和勞健保，被欠薪可以打 1955。' },
     { id: 'job_deposit', cat: 'work', kind: 'bad', icon: '💸', title: '面試要先繳保證金', ages: [18, 30], chance: 0.15, when: [{ status: 'seeking' }], avoid: [S('literacy', 50)],
@@ -176,8 +176,8 @@
     { id: 't_fake_books', cat: 'work', kind: 'tempt', icon: '📒', title: '主管要你做假帳', ages: [25, 55], when: [{ hasJob: true }],
       text: '主管偷偷要你把帳目改一改，說「大家都這樣，做了幫你加薪」。',
       choices: [
-        { label: '拒絕，並保留證據', effects: { social: -5, literacy: 3 }, honest: true, result: '主管不太高興，但後來公司被查，大家都知道你是對的。' },
-        { label: '照做', honest: false, chance: { p: 0.4, ok: { effects: { money: 50000 }, raise: 0.1, result: '你加薪了，但一直擔心被發現。' }, fail: { effects: { money: -200000, social: -10, happy: -10 }, special: 'fired', result: '公司被查到做假帳，你也被追究責任，丟了工作。' } } },
+        { label: '拒絕', effects: { social: -5, literacy: 3 }, honest: true, result: '主管不太高興，但後來公司被查，大家都知道你是對的。' },
+        { label: '照做，等著加薪', honest: false, chance: { p: 0.4, ok: { effects: { money: 50000 }, raise: 0.1, result: '你加薪了，但一直擔心被發現。' }, fail: { effects: { money: -200000, social: -10, happy: -10 }, special: 'fired', result: '公司被查到做假帳，你也被追究責任，丟了工作。' } } },
       ],
       lesson: '違法的事不能做，保留證據可以保護自己。' },
     { id: 'layoff', cat: 'work', kind: 'bad', icon: '📦', title: '公司裁員', ages: [25, 60], chance: 0.1, when: [{ hasJob: true }, { stableJob: false }], avoid: [{ any: [S('study', 60), F('cert_tech'), S('social', 60)] }], leak: 0.03, special: 'layoff',
@@ -206,7 +206,7 @@
       text: '好朋友說急需 5 萬元，問你能不能借他。',
       choices: [
         { label: '借給他', chance: { p: 0.5, ok: { effects: { social: 5 }, result: '朋友後來把錢還你了，還很感謝你。' }, fail: { effects: { money: -50000, social: -5, happy: -5 }, result: '朋友一直沒還錢，後來也不太聯絡了……' } } },
-        { label: '婉拒，但陪他想辦法', effects: { social: -1, finance: 2 }, result: '你陪他找了其他方法，朋友雖然有點失望，但能理解。' },
+        { label: '不借，陪他想別的辦法', effects: { social: -1, finance: 2 }, result: '你陪他找了其他方法，朋友雖然有點失望，但能理解。' },
       ],
       lesson: '借出去的錢可能回不來，借錢前想清楚：就算拿不回來也沒關係嗎？' },
 
@@ -244,8 +244,8 @@
     { id: 't_bubble_tea', cat: 'local', kind: 'tempt', icon: '🧋', title: '每天一杯手搖飲？', ages: [9, 30],
       text: '學校旁邊開了新的手搖飲店，大家每天都買一杯。',
       choices: [
-        { label: '一週一杯、微糖就好', effects: { health: 2, finance: 2 }, flag: 'less_sugar', result: '偶爾喝一杯更好喝，也省下很多錢。' },
-        { label: '每天都要喝一杯', effects: { happy: 3, health: -5 }, flag: 'daily_tea', result: '每天喝好開心，可是一年要花大約 2 萬元，健康也變差了。' },
+        { label: '一週一杯、微糖', effects: { health: 2, finance: 2 }, flag: 'less_sugar', result: '偶爾喝一杯更好喝，也省下很多錢。' },
+        { label: '每天一杯', effects: { happy: 3, health: -5 }, flag: 'daily_tea', result: '每天喝好開心，可是一年要花大約 2 萬元，健康也變差了。' },
       ],
       lesson: '一杯全糖手搖飲的糖，可能就超過一天建議的量。' },
     { id: 'new_year', cat: 'local', kind: 'tempt', icon: '🧧', title: '過年長輩的關心', ages: [7, 60], repeatEvery: true, maxTimes: 2, chance: 0.3,
@@ -259,7 +259,7 @@
     { id: 't_scalper', cat: 'local', kind: 'tempt', icon: '🎫', title: '演唱會搶不到票', ages: [15, 50],
       text: '你最喜歡的歌手開演唱會，票一下就賣完了。網路上有人在賣黃牛票。',
       choices: [
-        { label: '只在官方網站買，等下次', effects: { happy: -1, literacy: 2 }, result: '這次沒去成，但你沒有被騙的風險。' },
+        { label: '等下次官方售票', effects: { happy: -1, literacy: 2 }, result: '這次沒去成，但你沒有被騙的風險。' },
         { label: '跟網路上的人買黃牛票', effects: { money: -5000 }, chance: { p: 0.7, ok: { effects: { happy: 6 }, result: '順利進場，但花了好幾倍的錢。' }, fail: { effects: { happy: -6 }, result: '到了現場才發現是假票，錢拿不回來了。' } } },
       ],
       lesson: '只在官方管道買票，黃牛票可能是假的。' },
@@ -280,13 +280,13 @@
       text: '大太陽底下待太久，你突然頭暈、想吐。', effects: { health: -4, happy: -2 },
       choices: [
         { label: '到陰涼的地方喝水、告訴大人', effects: { health: 3 }, result: '休息一下、補充水分，很快就舒服多了。' },
-        { label: '再撐一下就好', effects: { health: -4 }, result: '你越來越不舒服，最後還是被送去看醫生。' },
+        { label: '繼續待著', effects: { health: -4 }, result: '你越來越不舒服，最後還是被送去看醫生。' },
       ],
       lesson: '天氣熱要多喝水、戴帽子，避開中午最熱的時候。' },
     { id: 't_stay_up', pick: 0.5, cat: 'health', kind: 'tempt', icon: '🌙', title: '新劇一次全部上架', ages: [13, 45],
       text: '你等好久的影集一次上架了全部 16 集，好想一口氣看完！',
       choices: [
-        { label: '一天看兩集，準時睡覺', effects: { health: 2, happy: 1 }, result: '每天都有期待，精神也很好。' },
+        { label: '一天看兩集', effects: { health: 2, happy: 1 }, result: '每天都有期待，精神也很好。' },
         { label: '熬夜一口氣看完', effects: { happy: 3, health: -4, study: -2 }, result: '看完天都亮了，隔天一整天昏昏沉沉。' },
       ],
       lesson: '睡不夠會讓人不專心，抵抗力也會變差。' },
@@ -313,7 +313,7 @@
     { id: 't_vape', pick: 0.5, cat: 'safety', kind: 'tempt', icon: '🚭', title: '同學拿出電子煙', ages: [13, 18],
       text: '同學拿出一支電子煙說：「水果口味很香，又沒有尼古丁，試一下啦！」',
       choices: [
-        { label: '拒絕，說「我不要」', effects: { health: 2, literacy: 2 }, honest: true, result: '你直接拒絕，後來同學也沒再找你。' },
+        { label: '不要', effects: { health: 2, literacy: 2 }, honest: true, result: '你直接拒絕，後來同學也沒再找你。' },
         { label: '試一下', honest: false, chance: { p: 0.5, ok: { effects: { health: -4 }, result: '其實裡面有尼古丁，你開始越來越想抽……' }, fail: { effects: { health: -4, social: -4, happy: -4 }, result: '被老師發現了，家長被找到學校，也被罰了錢。' } } },
       ],
       lesson: '台灣禁止電子煙，未滿 20 歲也不能吸菸。說「不要」是勇敢的。' },
@@ -322,7 +322,7 @@
     { id: 't_ai_homework', pick: 0.5, cat: 'school', kind: 'tempt', icon: '🤖', title: '叫 AI 寫作業？', ages: [10, 22],
       text: '作文明天要交，你發現 AI 幾秒鐘就能寫好一整篇。',
       choices: [
-        { label: '自己寫，卡住再問 AI 怎麼想', effects: { study: 4, literacy: 2 }, honest: true, result: 'AI 像家教一樣給你提示，文章是你自己寫的。' },
+        { label: '自己寫，卡住時問 AI', effects: { study: 4, literacy: 2 }, honest: true, result: 'AI 像家教一樣給你提示，文章是你自己寫的。' },
         { label: '叫 AI 寫好直接交', honest: false, chance: { p: 0.6, ok: { effects: { study: -3 }, result: '交出去了，但考試時要自己寫，你什麼都不會。' }, fail: { effects: { study: -5, social: -2 }, result: '老師一看就知道不是你寫的，要你重寫。' } } },
       ],
       lesson: 'AI 是幫你思考的工具，不是幫你做完的工具。' },
@@ -330,14 +330,14 @@
       text: '群組傳了一段影片，看起來像某個人說了很過分的話，大家都在罵他。',
       choices: [
         { label: '先查證、問問本人', effects: { literacy: 4 }, result: '原來影片是用 AI 做出來的假影片！你提醒大家別再傳了。' },
-        { label: '跟著轉傳、一起罵', effects: { social: -6, happy: -2 }, result: '後來發現影片是 AI 做的，你也成了散播謠言的人。' },
+        { label: '轉傳給朋友看', effects: { social: -6, happy: -2 }, result: '後來發現影片是 AI 做的，你也成了散播謠言的人。' },
       ],
       lesson: '影片和聲音也能用 AI 造假。看到驚人的內容，先查證再轉傳。' },
     { id: 't_photo_request', pick: 0.5, cat: 'school', kind: 'tempt', icon: '📷', title: '網友一直要你的照片', ages: [10, 17],
       text: '遊戲裡認識的網友一直稱讚你，要你傳自己的照片，還說「不要告訴爸媽喔」。',
       choices: [
         { label: '封鎖對方，告訴大人', effects: { literacy: 4, happy: 2 }, honest: true, result: '爸媽稱讚你很勇敢，還幫你檢舉了這個帳號。' },
-        { label: '傳一張應該沒關係', effects: { happy: -10, literacy: 3 }, result: '對方開始拿照片威脅你。你鼓起勇氣告訴爸媽，大人幫你報警處理了。' },
+        { label: '傳一張給他', effects: { happy: -10, literacy: 3 }, result: '對方開始拿照片威脅你。你鼓起勇氣告訴爸媽，大人幫你報警處理了。' },
       ],
       lesson: '叫你「不要告訴爸媽」的人就是危險的人。照片傳出去就收不回來。' },
 
@@ -346,7 +346,7 @@
       text: '公司常常要你加班到很晚，卻說「這是責任制」，不給加班費。',
       choices: [
         { label: '記下工時，向勞工局申訴', effects: { money: 20000, literacy: 3, social: -2 }, result: '勞工局要公司補發加班費，你拿回了應得的錢。' },
-        { label: '算了，忍下來', effects: { health: -4, happy: -4 }, result: '你每天都好累，薪水卻沒有變多。' },
+        { label: '先忍下來', effects: { health: -4, happy: -4 }, result: '你每天都好累，薪水卻沒有變多。' },
       ],
       lesson: '加班要給加班費。把工時記下來，就是保護自己的證據。' },
     { id: 'bonus', cat: 'work', kind: 'good', icon: '🧧', title: '領到年終獎金', ages: [23, 65], chance: 0.15, when: [{ hasJob: true }], maxTimes: 3, special: 'bonus',
@@ -362,8 +362,8 @@
     { id: 't_idcard', pick: 0.5, cat: 'money', kind: 'tempt', icon: '🪪', title: '朋友要借你的身分證', ages: [18, 45],
       text: '朋友說：「借我你的身分證辦一支手機門號，我給你 2,000 元！」',
       choices: [
-        { label: '拒絕，證件不能借人', effects: { literacy: 3 }, honest: true, result: '朋友碎念了幾句，但你保護了自己。' },
-        { label: '借他，還有錢可以拿', honest: false, chance: { p: 0.5, ok: { effects: { money: 2000 }, result: '拿到 2,000 元，但你一直擔心門號被拿去做什麼。' }, fail: { effects: { money: -50000, happy: -8, social: -3 }, result: '門號被拿去詐騙，你成了「人頭」，要上法院說明，還要賠錢。' } } },
+        { label: '不借', effects: { literacy: 3 }, honest: true, result: '朋友碎念了幾句，但你保護了自己。' },
+        { label: '借他，拿 2,000 元', honest: false, chance: { p: 0.5, ok: { effects: { money: 2000 }, result: '拿到 2,000 元，但你一直擔心門號被拿去做什麼。' }, fail: { effects: { money: -50000, happy: -8, social: -3 }, result: '門號被拿去詐騙，你成了「人頭」，要上法院說明，還要賠錢。' } } },
       ],
       lesson: '身分證、存摺、手機門號都不能借人，出事要自己負責。' },
     { id: 'gym_closed', cat: 'money', kind: 'bad', icon: '🏋️', title: '健身房倒閉了', ages: [20, 55], chance: 0.08, avoid: [S('finance', 50)], maxTimes: 1,
@@ -377,7 +377,7 @@
     { id: 't_buy_vote', pick: 0.5, cat: 'local', kind: 'tempt', icon: '🗳️', title: '有人拿錢要你投票', ages: [20, 90],
       text: '選舉快到了，有人拿 500 元給你說：「記得投給某某號喔。」',
       choices: [
-        { label: '拒絕，並打檢舉專線', effects: { literacy: 4, social: 1 }, honest: true, result: '檢調查到了買票的人，你還拿到檢舉獎金。' },
+        { label: '拒絕並檢舉', effects: { literacy: 4, social: 1 }, honest: true, result: '檢調查到了買票的人，你還拿到檢舉獎金。' },
         { label: '收下錢', honest: false, chance: { p: 0.7, ok: { effects: { money: 500 }, result: '你收下了，但心裡怪怪的。' }, fail: { effects: { money: -50000, social: -5 }, result: '買票被查到，收錢的人也觸法，要繳罰金。' } } },
       ],
       lesson: '收錢投票是犯法的。選票要投給你研究過、覺得會做事的人。' },
@@ -385,7 +385,7 @@
       text: '樓上鄰居每天半夜還在拖椅子、放音樂，你都睡不好。',
       choices: [
         { label: '找時間好好跟鄰居說', effects: { social: 2, happy: 2 }, result: '鄰居不知道會吵到你，跟你道歉了，還送你一盒水果。' },
-        { label: '在門口貼紙條罵人', chance: { p: 0.5, ok: { effects: { happy: 1 }, result: '鄰居安靜了，但在電梯遇到時好尷尬。' }, fail: { effects: { social: -5, happy: -3 }, result: '鄰居很生氣，故意吵得更兇了……' } } },
+        { label: '在門口貼紙條抗議', chance: { p: 0.5, ok: { effects: { happy: 1 }, result: '鄰居安靜了，但在電梯遇到時好尷尬。' }, fail: { effects: { social: -5, happy: -3 }, result: '鄰居很生氣，故意吵得更兇了……' } } },
       ],
       lesson: '有問題好好說，比生氣罵人更容易解決。' },
     { id: 'outage', cat: 'local', kind: 'bad', icon: '🔦', title: '颱風過後停電停水', ages: [5, 99], chance: 0.06, maxTimes: 1,
@@ -402,7 +402,7 @@
       text: '孩子們都很忙，朋友也越來越少，你常常一個人在家。',
       choices: [
         { label: '去社區關懷據點、長青學苑', effects: { social: 5, happy: 5 }, result: '你交到新朋友，每天都有地方去。' },
-        { label: '待在家看電視就好', effects: { happy: -5, health: -3 }, result: '日子一天一天過去，你越來越不想出門……' },
+        { label: '在家看電視', effects: { happy: -5, health: -3 }, result: '日子一天一天過去，你越來越不想出門……' },
       ],
       lesson: '走出家門、跟人聊天，是老年最好的保養。' },
   ];

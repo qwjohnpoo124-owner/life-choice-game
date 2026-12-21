@@ -215,7 +215,6 @@ button { font: inherit; color: inherit; }
 .rf { background: #ffe8e8; color: #b3262b; border: 2px solid var(--bad); border-radius: 99px; padding: 0 10px; font-size: 0.85em; font-weight: 800; animation: pop 0.4s backwards; }
 .rf.hidden { background: #eee; color: #999; border-color: #ccc; }
 .hint { background: #fff8dc; border: 2px solid var(--good); border-radius: 12px; padding: 6px 10px; margin: 8px 0; font-weight: 700; }
-.opt.hinted { outline: 4px solid var(--good); }
 .ask { font-weight: 800; }
 
 /* 找工作 */

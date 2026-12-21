@@ -52,7 +52,7 @@
       text: '你已經好想睡了……',
       options: [
         { label: '刷完牙再睡', effects: { health: 3, happy: -1 }, flag: 'brush', result: '牙齒亮晶晶，好好睡一覺。' },
-        { label: '今天不刷了', effects: { happy: 2, health: -2 }, result: '馬上就睡著了，可是牙齒上留下了糖果渣。' },
+        { label: '明天早上再刷', effects: { happy: 2, health: -2 }, result: '馬上就睡著了，可是牙齒上留下了糖果渣。' },
       ],
       tip: '睡前刷牙、少吃糖，是保護牙齒最簡單的方法。',
     },
@@ -60,8 +60,8 @@
       id: 'veggie', stage: 's0', ages: [2, 6], icon: '🥦', title: '晚餐有青菜',
       text: '盤子裡有一大口綠綠的花椰菜。',
       options: [
-        { label: '勇敢吃一口', effects: { health: 4 }, result: '其實沒有想像中難吃嘛！' },
-        { label: '偷偷挑出來', effects: { happy: 2, health: -1 }, result: '被媽媽發現了，下次還是要吃喔。' },
+        { label: '吃一口看看', effects: { health: 4 }, result: '其實沒有想像中難吃嘛！' },
+        { label: '挑出來不吃', effects: { happy: 2, health: -1 }, result: '被媽媽發現了，下次還是要吃喔。' },
       ],
       tip: '均衡飲食讓身體長得好、比較不容易生病。',
     },
@@ -113,7 +113,7 @@
       text: '下課玩完沙坑，要吃午餐了。',
       options: [
         { label: '用肥皂好好洗手', effects: { health: 3 }, flag: 'handwash', result: '手乾乾淨淨，吃飯好安心。' },
-        { label: '拍一拍就好', effects: { happy: 1, health: -2 }, result: '手上還有沙子……' },
+        { label: '沖一下水就去吃飯', effects: { happy: 1, health: -2 }, result: '手上還有沙子……' },
       ],
       tip: '勤洗手可以預防腸病毒和流感。',
     },
@@ -144,7 +144,7 @@
       text: '爸媽問你：要不要有自己的手機？',
       options: [
         { label: '要，而且和爸媽約好每天 1 小時', effects: { happy: 3, literacy: 2 }, flag: 'phone_rule', result: '你學會控制時間，爸媽也很放心。' },
-        { label: '要，想用多久就用多久', effects: { happy: 5, health: -3, study: -3 }, flag: 'phone_free', result: '手機好好玩，可是常常玩到很晚……' },
+        { label: '要，用多久自己決定', effects: { happy: 5, health: -3, study: -3 }, flag: 'phone_free', result: '手機好好玩，可是常常玩到很晚……' },
         { label: '還不需要', effects: { study: 2, social: 1 }, result: '你有更多時間和朋友面對面玩。' },
       ],
       tip: '使用手機前先和家人約好時間和規則。',
@@ -164,7 +164,7 @@
       text: '同學說買限定寶物就能變超強。',
       options: [
         { label: '用零用錢課金 1,000 元', effects: { happy: 3, money: -1000, finance: -2 }, result: '變強了幾天，後來又出了新寶物……' },
-        { label: '不課金，靠技術', effects: { finance: 3 }, result: '你靠自己的技術一樣玩得很開心。' },
+        { label: '不課金', effects: { finance: 3 }, result: '你靠自己的技術一樣玩得很開心。' },
       ],
       tip: '遊戲裡的寶物常常一直出新的，花錢前先想清楚。',
     },
@@ -184,8 +184,8 @@
       id: 'scam_class', stage: 's3', must: true, icon: '🛡️', title: '學校的防詐騙課',
       text: '警察叔叔來學校上防詐騙課，講了好多真實的例子。',
       options: [
-        { label: '認真聽、做筆記', effects: { literacy: 8 }, flag: 'scam_class', result: '你記住了：點數序號不給人、不認識的人要錢就是詐騙。' },
-        { label: '偷偷打瞌睡', effects: { happy: 1, literacy: 1 }, result: '好像有聽到「165」，其他都沒印象……' },
+        { label: '邊聽邊做筆記', effects: { literacy: 8 }, flag: 'scam_class', result: '你記住了：點數序號不給人、不認識的人要錢就是詐騙。' },
+        { label: '趴著休息一下', effects: { happy: 1, literacy: 1 }, result: '好像有聽到「165」，其他都沒印象……' },
       ],
       tip: '遇到可疑的事，打 165 反詐騙專線問問看。',
     },
@@ -236,7 +236,7 @@
       text: '晚上 11 點了，群組還在聊天，遊戲也還沒破關。',
       options: [
         { label: '關機睡覺', effects: { health: 4, study: 2 }, result: '早上精神很好。' },
-        { label: '再玩一下下', effects: { happy: 3, health: -3, study: -2 }, result: '一回神已經凌晨 2 點了……' },
+        { label: '玩到破關再睡', effects: { happy: 3, health: -3, study: -2 }, result: '一回神已經凌晨 2 點了……' },
       ],
       tip: '國中生每天需要 8–10 小時的睡眠。',
     },
@@ -254,7 +254,7 @@
       text: '你和好朋友因為一件小事吵架，兩個人都不說話。',
       options: [
         { label: '主動去道歉', effects: { social: 5, happy: 2 }, result: '你們和好了，友情更好了。' },
-        { label: '冷戰到他先來道歉', effects: { happy: -3, social: -2 }, result: '過了好久都沒說話，好難過……' },
+        { label: '等他先來找我', effects: { happy: -3, social: -2 }, result: '過了好久都沒說話，好難過……' },
         { label: '請老師幫忙', effects: { social: 2, happy: 1 }, result: '老師幫你們把話說開了。' },
       ],
       tip: '先道歉不是輸，是珍惜這段友情。',
@@ -460,7 +460,7 @@
       text: '保險業務員來介紹醫療險和意外險。',
       options: [
         { label: '買基本的醫療險和意外險', effects: { finance: 2, money: -20000 }, flag: 'insured', result: '沒事時像白花錢，出事時能減少大損失。' },
-        { label: '買很貴的儲蓄險', effects: { money: -100000 }, flag: 'insured', result: '每年要繳好多錢，中途解約還會賠。' },
+        { label: '買業務員推薦的儲蓄險', effects: { money: -100000 }, flag: 'insured', result: '每年要繳好多錢，中途解約還會賠。' },
         { label: '先不買', effects: {}, result: '你暫時沒有買保險。' },
       ],
       tip: '保險是為了「萬一」，先買保障型的就好。',
@@ -581,7 +581,7 @@
       text: '快退休了，要想想以後的生活費。',
       options: [
         { label: '大部分放定存，小部分投資', effects: { finance: 3, happy: 2 }, flag: 'pension_plan', result: '安全又能讓錢慢慢長大。' },
-        { label: '全部拿去買高風險股票', effects: { finance: -2 }, flag: 'pension_plan', chance: { p: 0.4, ok: { effects: { money: 500000 }, result: '運氣好賺了一筆。' }, fail: { effects: { money: -800000, happy: -5 }, result: '遇到股災，退休金少了一大截……' } } },
+        { label: '全部買股票，拚高報酬', effects: { finance: -2 }, flag: 'pension_plan', chance: { p: 0.4, ok: { effects: { money: 500000 }, result: '運氣好賺了一筆。' }, fail: { effects: { money: -800000, happy: -5 }, result: '遇到股災，退休金少了一大截……' } } },
         { label: '全部放在銀行活存', effects: { happy: 1 }, flag: 'pension_plan', result: '很安全，但物價上漲時錢會變薄。' },
       ],
       tip: '年紀越大，越要避免把退休金放在高風險的地方。',
@@ -611,7 +611,7 @@
       options: [
         { label: '每天散步、做伸展', effects: { health: 5 }, result: '身體越來越輕鬆。' },
         { label: '去看醫生、做復健', effects: { health: 4, money: -10000 }, result: '醫生教你正確的姿勢。' },
-        { label: '忍一忍就好', effects: { health: -3 }, result: '痛越來越嚴重……' },
+        { label: '先觀察看看', effects: { health: -3 }, result: '痛越來越嚴重……' },
       ],
       tip: '身體不舒服要早點看醫生。',
     },
@@ -643,7 +643,7 @@
       options: [
         { label: '每天做肌力運動', effects: { health: 5 }, flag: 'fall_safe', result: '腳越來越有力。' },
         { label: '在家裡裝扶手和防滑墊', effects: { health: 3, money: -20000 }, flag: 'fall_safe', result: '家裡變得更安全了。' },
-        { label: '不用那麼麻煩', effects: { health: -3 }, result: '有一次差點在浴室滑倒……' },
+        { label: '維持原本的生活', effects: { health: -3 }, result: '有一次差點在浴室滑倒……' },
       ],
       tip: '老年人跌倒很危險，運動和居家安全都很重要。',
     },
@@ -651,8 +651,8 @@
       id: 'senior_phone', stage: 's10', icon: '📲', title: '學用智慧手機',
       text: '孫子幫你換了一支智慧手機。',
       options: [
-        { label: '認真學，還學會分辨假訊息', effects: { literacy: 6, social: 2 }, flag: 'family_code', result: '你和家人約好了暗號，接到可疑電話就先查證。' },
-        { label: '只會接電話就好', effects: { happy: 1 }, result: '你覺得簡單就好。' },
+        { label: '認真學怎麼用', effects: { literacy: 6, social: 2 }, flag: 'family_code', result: '你和家人約好了暗號，接到可疑電話就先查證。' },
+        { label: '會接電話就夠了', effects: { happy: 1 }, result: '你覺得簡單就好。' },
       ],
       tip: '長輩最常遇到「猜猜我是誰」詐騙，和家人約好暗號最安全。',
     },
@@ -680,7 +680,7 @@
       id: 'h_warmup', stages: ['s2', 's4'], when: [{ noflag: 'warmup' }], icon: '🤸', title: '體育課要先熱身嗎？',
       text: '體育老師說打球前要先熱身 5 分鐘。',
       options: [
-        { label: '認真熱身', effects: { health: 2 }, flag: 'warmup', result: '身體暖起來，動作更靈活。' },
+        { label: '先熱身', effects: { health: 2 }, flag: 'warmup', result: '身體暖起來，動作更靈活。' },
         { label: '直接開始玩', effects: { happy: 2 }, result: '你迫不及待衝上場了。' },
       ],
       tip: '運動前熱身、運動後伸展，可以減少受傷。',
@@ -690,7 +690,7 @@
       text: '遊戲公司提醒大家開啟「雙重驗證」。',
       options: [
         { label: '開啟雙重驗證、換一組新密碼', effects: { literacy: 3 }, flag: '2fa', result: '你的帳號安全多了。' },
-        { label: '好麻煩，不用了', effects: {}, result: '你的密碼還是生日……' },
+        { label: '維持原本的設定', effects: {}, result: '你的密碼還是生日……' },
       ],
       tip: '不同網站用不同密碼，再加上雙重驗證，帳號就很難被盜。',
     },
@@ -726,7 +726,7 @@
       text: '新聞說很多長輩接到「猜猜我是誰」的詐騙電話。',
       options: [
         { label: '和家人約好一個只有你們知道的暗號', effects: { literacy: 4, social: 2 }, flag: 'family_code', result: '以後有人說是家人要借錢，你就問暗號。' },
-        { label: '我才不會被騙', effects: {}, result: '你覺得自己很小心。' },
+        { label: '覺得不需要', effects: {}, result: '你覺得自己很小心。' },
       ],
       tip: '接到家人借錢的電話，先掛掉，再打原本的號碼確認。',
     },

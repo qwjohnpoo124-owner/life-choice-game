@@ -512,11 +512,11 @@
       : '';
     const choices = pending
       ? `${item.step === 'followup' ? `<p class="rtext">${esc(item.followText)}</p>${deltaChips(item.deltas)}<p class="ask">被騙了，接下來要怎麼辦？</p>` : ''}
-         <div class="opts">${item.choices
-           .map((c, i) => {
+         <div class="opts">${mixOrder(item.choices, 'ev-' + item.eid + '-' + item.step)
+           .map(({ o: c, i }) => {
              const ev = LG.events.choiceState(st, c);
              if (!ev.ok) return `<button class="opt locked" aria-disabled="true"><span class="ol">🔒 ${esc(c.label)}</span><ul class="reqs">${reqList(ev)}</ul></button>`;
-             return `<button class="opt ok ${item.hint && /冷靜|婉拒|不參加/.test(c.label) ? 'hinted' : ''}" data-i="${i}"><span class="ol">${esc(c.label)}</span></button>`;
+             return `<button class="opt ok" data-i="${i}"><span class="ol">${esc(c.label)}</span></button>`;
            })
            .join('')}</div>`
       : '';
@@ -568,8 +568,15 @@
       .join('');
   }
 
+  // 選項顯示順序打亂（同一回合固定），避免「好的選項總在第一個」變成暗示
+  function mixOrder(list, key) {
+    const r = LG.rngFor(st.seed, 'order-' + key + '-' + st.round + '-' + st.age);
+    return r.shuffle(list.map((o, i) => ({ o, i })));
+  }
+
   function renderCard(panel, card) {
-    const opts = card.options.map((o, i) => ({ o, i, ev: G.optionState(st, card, o) }));
+    const opts = (card.gate ? card.options.map((o, i) => ({ o, i })) : mixOrder(card.options, 'card-' + card.id))
+      .map(({ o, i }) => ({ o, i, ev: G.optionState(st, card, o) }));
     panel.innerHTML = `
       <div class="cardview">
         <div class="qcard ${card.gate ? 'gate' : ''}">
