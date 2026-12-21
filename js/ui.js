@@ -634,6 +634,16 @@
     return `${j.salary} 萬${j.senior ? `，做滿 ${j.senior.years} 年約 ${j.senior.salary} 萬` : ''}`;
   }
 
+  // 「做得好需要」：數值不夠時，做這份工作會壓力大或收入變少
+  function fitLine(j) {
+    if (!j.fit || !j.fit.length) return '';
+    const parts = j.fit.map(([s, min, kind]) => {
+      const low = st.stats[s] < min;
+      return `<span class="${low ? 'low' : ''}">${esc(D.statName[s])} ${min}${low ? `（你 ${Math.round(st.stats[s])}）` : ''}，不夠會${kind === 'pay' ? '收入變少' : '壓力大'}</span>`;
+    });
+    return `<small class="jfit">💪 做得好要：${parts.join('；')}</small>`;
+  }
+
   function renderJobs(panel, card) {
     const list = D.jobs.map((j) => ({ j, ev: C.evaluate(st, j.req) }));
     const count = { ok: 0, near: 0, locked: 0 };
@@ -653,6 +663,7 @@
               <b>${!ev.ok ? '🔒 ' : ''}${esc(j.name)}${cur ? '（現在）' : ''}</b>
               <small class="pay">月薪 ${salaryText(j)}</small>
               <small class="jd">${esc(j.desc)}</small>
+              ${fitLine(j)}
               ${!ev.ok && ev.near ? '<span class="near-tip">再努力一點就到了！</span>' : ''}
               ${j.req.length ? `<ul class="reqs">${reqList(ev)}</ul>` : '<ul class="reqs"><li class="ok">✔ 不限學歷</li></ul>'}
             </button>`;

@@ -231,6 +231,8 @@ button { font: inherit; color: inherit; }
 .ji { font-size: 1.8em; }
 .job .pay { font-weight: 700; }
 .job .jd { font-size: 0.75em; color: #7a6b6b; }
+.job .jfit { font-size: max(12px, 0.75em); color: #5b6b7a; }
+.job .jfit .low { color: #c0392b; font-weight: 700; }
 
 /* 人生回顧 */
 .ending { max-width: 900px; margin: 0 auto; padding: 24px 16px 60px; }

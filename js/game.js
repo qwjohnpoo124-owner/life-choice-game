@@ -128,6 +128,20 @@
     return out;
   }
 
+  // ───────── 工作適任度 ─────────
+  // 每份工作都有「做得好」需要的數值；不夠時會壓力大（stress）或收入變少（pay）
+  function jobFit(st, job) {
+    const out = { stress: [], pay: [], gap: { stress: 0, pay: 0 } };
+    (job && job.fit ? job.fit : []).forEach(([s, min, kind]) => {
+      const have = Math.round(st.stats[s]);
+      if (have >= min) return;
+      out[kind].push({ s, min, have, name: D.statName[s] });
+      out.gap[kind] += min - have;
+    });
+    return out;
+  }
+  const fitPayMult = (f) => (f.pay.length ? Math.max(0.55, 1 - 0.1 - f.gap.pay / 50) : 1);
+
   // ───────── 金錢結算 ─────────
   function jobSalary(st, job, key) {
     let m;
@@ -185,7 +199,13 @@
       // 調薪看年資、學力和人緣
       const seniority = Math.min(1.4, 1 + 0.015 * (a - st.jobStart));
       const merit = clamp(1 + (st.stats.study - 50) / 400 + (st.stats.social - 50) / 600, 0.88, 1.15);
-      income = monthly * 10000 * 12 * mult * (job.senior ? 1 : seniority) * merit * years;
+      const fit = jobFit(st, job);
+      const fitMult = fitPayMult(fit);
+      income = monthly * 10000 * 12 * mult * (job.senior ? 1 : seniority) * merit * fitMult * years;
+      if (fitMult < 1) {
+        const lack = fit.pay.map((x) => `${x.name}只有 ${x.have}（要 ${x.min}）`).join('、');
+        notes.push({ type: 'bad', text: `當${job.name}需要好的${fit.pay.map((x) => x.name).join('和')}，你的${lack}，客人和案子變少，收入少了 ${Math.round((1 - fitMult) * 100)}%。` });
+      }
       // 收入不固定的工作連續兩次收入很低：問問看要不要換工作
       st.lowPay = job.skew && monthly < 2.6 ? (st.lowPay || 0) + 1 : 0;
       if (st.lowPay >= 2) {
@@ -265,6 +285,19 @@
     }
 
     settleMoney(st, years, rd.notes);
+
+    // 工作適任度：能力跟不上工作要求，壓力會很大
+    if (st.round > 0 && st.status === 'work' && st.job) {
+      const job = D.jobById[st.job];
+      const fit = jobFit(st, job);
+      if (fit.stress.length) {
+        const g = fit.gap.stress;
+        const hit = { health: -Math.round(Math.min(4, 1 + g / 10) * rd.k), happy: -Math.round(Math.min(6, 2 + g / 6) * rd.k) };
+        applyEffects(st, hit, rd.deltas);
+        const lack = fit.stress.map((x) => `${x.name}只有 ${x.have}（要 ${x.min}）`).join('、');
+        rd.notes.push({ type: 'bad', text: `當${job.name}，你的${lack}，工作常常跟不上，壓力好大（健康 ${hit.health}、快樂 ${hit.happy}）。可以多花時間提升，或考慮換工作。` });
+      }
+    }
 
     // 沉迷手機：每回合學力 −5、健康 −3，直到設定使用時間
     if (st.flags.addicted) {
@@ -901,9 +934,9 @@
       { id: 'scholar', name: '學者之路', icon: '🎓', score: lin(a.study, 57, 78.7) + (st.edu.level >= 5 ? 8 : 0), text: '你一路學習，用知識開出了許多條路。' },
       { id: 'social', name: '溫暖人緣', icon: '🤝', score: lin(a.social, 53, 61.6) + family + (st.flags.cared_parents ? 2 : 0), text: '你身邊總是有朋友和家人，大家都很喜歡你。' },
       { id: 'health', name: '健康長壽', icon: '🌿', score: lin(a.health, 65.7, 74.3) + (st.deathAge >= 88 ? 3 : 0), text: '你照顧好自己的身體，活得健康又有活力。' },
-      { id: 'adventure', name: '冒險家', icon: '🧭', score: 50 + exp * 10 + Math.max(0, st.jobsHad.length - 2) * 4, text: '你勇敢嘗試不同的路，人生精彩又豐富。' },
+      { id: 'adventure', name: '冒險家', icon: '🧭', score: 45 + exp * 9 + Math.max(0, st.jobsHad.length - 2) * 4, text: '你勇敢嘗試不同的路，人生精彩又豐富。' },
     ].sort((x, y) => y.score - x.score);
-    const type = cand[0].score >= 68 ? cand[0] : { id: 'ordinary', name: '平凡的幸福', icon: '☀️', text: '你踏實地過好每一天，平凡就是最真實的幸福。' };
+    const type = cand[0].score >= 66 ? cand[0] : { id: 'ordinary', name: '平凡的幸福', icon: '☀️', text: '你踏實地過好每一天，平凡就是最真實的幸福。' };
 
     // 如果重來：找差距最小的一次錯過
     // 升學關卡的錯過優先，其次才是工作；同類裡挑差距最小的
@@ -962,7 +995,7 @@
   LG.game = {
     newGame, beginLife, startRound, endRound, applyTime, skipTime, availableActions,
     choose, chooseJob, skipJob, continueAfterResult, optionState, stageOf, eduName,
-    save, load, clearSave, avg, quickPresets,
+    save, load, clearSave, avg, quickPresets, jobFit,
     nextCardPublic: nextCard,
     _internal: { applyEffects, jobSalary, takeJob },
   };
