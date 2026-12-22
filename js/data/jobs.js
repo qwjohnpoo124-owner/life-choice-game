@@ -92,7 +92,7 @@
     { id: 'semi_proc', cat: 'biz', icon: '🔋', name: '半導體製程工程師', req: [E('大學'), S('study', 75)], salary: 6, fit: [['study',70,'stress'], ['health',50,'stress']], desc: '做出全世界都在用的晶片；工時長。' },
     { id: 'ai_eng', cat: 'biz', icon: '🤖', name: 'AI 工程師', req: [E('研究所'), S('study', 85), F('ai_wave')], salary: 8, fit: [['study',80,'stress']], desc: '未來會有現在不存在的工作。' },
     { id: 'lawyer', cat: 'biz', icon: '⚖️', name: '律師', req: [E('大學'), S('study', 85)], salary: 6, senior: { years: 8, salary: 10 }, fit: [['study',80,'stress'], ['social',50,'pay']], desc: '幫人爭取公平與權利。' },
-    { id: 'architect', cat: 'biz', icon: '📐', name: '建築師', req: [E('大學'), S('study', 75), T('art')], salary: 4, senior: { years: 8, salary: 8 }, fit: [['study',70,'stress']], desc: '設計大家住的房子。' },
+    { id: 'architect', cat: 'biz', icon: '📐', name: '建築師', req: [E('大學'), S('study', 75)], salary: 4, senior: { years: 8, salary: 8 }, fit: [['study',70,'stress']], desc: '設計大家住的房子。' },
     { id: 'pilot', cat: 'biz', icon: '👨‍✈️', name: '機師', req: [E('大學'), S('study', 70), S('health', 80), { lang: 50 }], salary: 20, fit: [['health',75,'stress']], desc: '駕駛飛機載大家出國；健康不夠會停飛。' },
 
     // 七、自由與特殊路線
