@@ -60,11 +60,11 @@
 
     // 四、醫療與照護
     { id: 'carer', cat: 'medical', icon: '🤲', name: '照顧服務員（長照）', req: [E('國中'), F('cert_care'), S('social', 40)], salary: 3.5, fit: [['social',45,'stress'], ['health',50,'stress']], desc: '照顧需要幫忙的長輩，高齡化社會越來越需要。' },
-    { id: 'nurse', cat: 'medical', icon: '🩺', name: '護理師', req: [E('五專'), S('study', 55), S('health', 50)], salary: 4.8, fit: [['health',55,'stress']], desc: '照顧病人，到哪裡都有工作；輪班辛苦。' },
-    { id: 'medtech', cat: 'medical', icon: '🧪', name: '醫事檢驗師', req: [E('大學'), S('study', 65)], salary: 4.5, fit: [['study',60,'stress']], desc: '醫院裡看不到但很重要的人。' },
-    { id: 'pt', cat: 'medical', icon: '🦵', name: '物理治療師', req: [E('大學'), S('study', 70)], salary: 5, fit: [['social',50,'pay']], desc: '幫受傷的人重新站起來，可自己開所。' },
-    { id: 'pharmacist', cat: 'medical', icon: '💊', name: '藥師', req: [E('大學'), S('study', 80)], salary: 6.5, fit: [['study',70,'stress']], desc: '讓大家安全用藥，可開藥局。' },
-    { id: 'vet', cat: 'medical', icon: '🐶', name: '獸醫', req: [E('大學'), S('study', 75)], salary: 5, fit: [['study',70,'stress']], desc: '照顧動物的健康。' },
+    { id: 'nurse', cat: 'medical', icon: '🩺', name: '護理師', req: [E('五專'), ANY({ hist: '五專' }, F('stream_3')), S('study', 55), S('health', 50)], salary: 4.8, fit: [['health',55,'stress']], desc: '照顧病人，到哪裡都有工作；輪班辛苦。' },
+    { id: 'medtech', cat: 'medical', icon: '🧪', name: '醫事檢驗師', req: [E('大學'), F('stream_3'), S('study', 65)], salary: 4.5, fit: [['study',60,'stress']], desc: '醫院裡看不到但很重要的人。' },
+    { id: 'pt', cat: 'medical', icon: '🦵', name: '物理治療師', req: [E('大學'), F('stream_3'), S('study', 70)], salary: 5, fit: [['social',50,'pay']], desc: '幫受傷的人重新站起來，可自己開所。' },
+    { id: 'pharmacist', cat: 'medical', icon: '💊', name: '藥師', req: [E('大學'), F('stream_3'), S('study', 80)], salary: 6.5, fit: [['study',70,'stress']], desc: '讓大家安全用藥，可開藥局。' },
+    { id: 'vet', cat: 'medical', icon: '🐶', name: '獸醫', req: [E('大學'), F('stream_3'), S('study', 75)], salary: 5, fit: [['study',70,'stress']], desc: '照顧動物的健康。' },
     { id: 'dentist', cat: 'medical', icon: '🦷', name: '牙醫', req: [E('大學'), F('major_med'), S('study', 88)], salary: 12, fit: [['study',80,'stress']], desc: '守護大家的牙齒；讀書時間長。' },
     { id: 'doctor', cat: 'medical', icon: '👩‍⚕️', name: '醫師', req: [E('大學'), F('major_med'), S('study', 90), S('health', 50)], salary: 10, senior: { years: 7, salary: 20 }, fit: [['study',85,'stress'], ['health',55,'stress']], desc: '治療病人；讀書最久、責任最重。' },
     { id: 'psych', cat: 'medical', icon: '💬', name: '心理師', req: [E('研究所'), S('study', 75), S('social', 60)], salary: 5, fit: [['social',60,'stress']], desc: '陪伴壓力大的人走過低潮。' },
@@ -76,16 +76,16 @@
     { id: 'professor', cat: 'edu', icon: '🎓', name: '大學教授', req: [E('博士'), S('study', 90)], salary: 9, fit: [['study',85,'stress']], desc: '做研究、教大學生。' },
     { id: 'civil_p', cat: 'edu', icon: '🏛️', name: '公務員（普考）', req: [E('高中'), S('study', 65)], salary: 3.9, stable: true, fit: [['study',55,'stress']], desc: '為大家處理公共事務；最穩定。' },
     { id: 'civil_h', cat: 'edu', icon: '🏢', name: '公務員（高考）', req: [E('大學'), S('study', 75)], salary: 4.6, stable: true, fit: [['study',65,'stress']], desc: '規劃公共政策，升遷路線清楚。' },
-    { id: 'police', cat: 'edu', icon: '👮', name: '警察', req: [E('高中'), S('health', 60), S('study', 55)], salary: 5.5, grow: { literacy: 1 }, fit: [['health',60,'stress']], desc: '維護治安；輪班、有危險。' },
-    { id: 'firefighter', cat: 'edu', icon: '🚒', name: '消防員', req: [E('高中'), S('health', 70)], salary: 5.5, fit: [['health',65,'stress']], desc: '救災的英雄，體力要求高。' },
-    { id: 'soldier', cat: 'edu', icon: '🪖', name: '志願役軍人', req: [E('高中'), S('health', 60)], salary: 5, fit: [['health',60,'stress']], desc: '保衛國家，可存退伍金。' },
+    { id: 'police', cat: 'edu', icon: '👮', name: '警察', req: [E('高中'), S('health', 60), S('study', 55), { maxAge: 35 }], salary: 5.5, grow: { literacy: 1 }, fit: [['health',60,'stress']], desc: '維護治安；輪班、有危險。' },
+    { id: 'firefighter', cat: 'edu', icon: '🚒', name: '消防員', req: [E('高中'), S('health', 70), { maxAge: 35 }], salary: 5.5, fit: [['health',65,'stress']], desc: '救災的英雄，體力要求高。' },
+    { id: 'soldier', cat: 'edu', icon: '🪖', name: '志願役軍人', req: [E('高中'), S('health', 60), { maxAge: 32 }], salary: 5, fit: [['health',60,'stress']], desc: '保衛國家，可存退伍金。' },
     { id: 'social', cat: 'edu', icon: '🫶', name: '社工師', req: [E('大學'), S('social', 60)], salary: 3.8, fit: [['social',60,'stress']], desc: '幫助需要幫忙的家庭。' },
 
     // 六、商業與科技
     { id: 'banker', cat: 'biz', icon: '🏦', name: '銀行行員', req: [E('大學'), S('study', 60), S('finance', 40)], salary: 4, grow: { finance: 1 }, fit: [['finance',50,'pay']], desc: '幫大家管理存款與貸款。' },
     { id: 'accountant', cat: 'biz', icon: '🧮', name: '會計師', req: [E('大學'), S('study', 85)], salary: 5, senior: { years: 10, salary: 15 }, fit: [['study',75,'stress']], desc: '幫公司把帳算清楚；報稅季超忙。' },
     { id: 'actuary', cat: 'biz', icon: '📈', name: '精算師', req: [E('大學'), S('study', 90), S('finance', 70)], salary: 6, senior: { years: 6, salary: 20 }, fit: [['study',80,'stress']], desc: '計算保險與退休金的風險。' },
-    { id: 'marketing', cat: 'biz', icon: '📣', name: '行銷企劃', req: [E('大學'), S('happy', 50)], salary: 3.8, fit: [['social',55,'pay']], desc: '想點子讓好東西被看見。' },
+    { id: 'marketing', cat: 'biz', icon: '📣', name: '行銷企劃', req: [E('大學'), ANY(S('social', 55), S('literacy', 55))], salary: 3.8, fit: [['social',55,'pay']], desc: '想點子讓好東西被看見。' },
     { id: 'designer', cat: 'biz', icon: '🖌️', name: '平面或 UI 設計師', req: [E('科大'), T('art')], salary: 3.6, fit: [['happy',45,'stress']], desc: '讓畫面好看又好用，可接案。' },
     { id: 'reporter', cat: 'biz', icon: '🎙️', name: '記者', req: [E('大學'), S('literacy', 60)], salary: 3.8, grow: { literacy: 1 }, fit: [['literacy',60,'stress']], desc: '查證事實，告訴大家發生了什麼事。' },
     { id: 'swe', cat: 'biz', icon: '💻', name: '軟體工程師', req: [E('大學'), S('study', 70)], salary: 5.5, fit: [['study',70,'stress']], desc: '寫程式做出大家用的 App；要一直學新技術。' },
@@ -96,7 +96,7 @@
     { id: 'pilot', cat: 'biz', icon: '👨‍✈️', name: '機師', req: [E('大學'), S('study', 70), S('health', 80), { lang: 50 }], salary: 20, fit: [['health',75,'stress']], desc: '駕駛飛機載大家出國；健康不夠會停飛。' },
 
     // 七、自由與特殊路線
-    { id: 'athlete', cat: 'free', icon: '⚾', name: '職業運動員（棒球、籃球）', req: [T('sports'), S('health', 80)], salary: [5, 30], retireAt: 36, fit: [['health',80,'pay']], desc: '在球場上帶給大家感動；35 歲左右退役，需要第二專長。' },
+    { id: 'athlete', cat: 'free', icon: '⚾', name: '職業運動員（棒球、籃球）', req: [T('sports'), S('health', 80), { maxAge: 28 }], salary: [5, 30], retireAt: 36, fit: [['health',80,'pay']], desc: '在球場上帶給大家感動；35 歲左右退役，需要第二專長。' },
     { id: 'esports', cat: 'free', icon: '🕹️', name: '電競選手或實況主', req: [S('happy', 60)], salary: [1, 10], skew: true, fit: [['health',50,'stress']], desc: '生涯短、健康消耗大。' },
     { id: 'youtuber', cat: 'free', icon: '📹', name: 'YouTuber、網紅', req: [ANY(T('art'), S('social', 70))], salary: [0.5, 15], skew: true, fit: [['social',65,'pay']], desc: '大多數人月收不到 2 萬，少數人爆紅。' },
     { id: 'freelance', cat: 'free', icon: '🖋️', name: '自由接案（翻譯、插畫）', req: [E('大學'), ANY({ lang: 50 }, T('art'))], salary: [2, 7], fit: [['study',55,'pay']], desc: '時間自由，沒有公司保勞保要自己準備。' },
