@@ -65,7 +65,7 @@
     { id: 'pt', cat: 'medical', icon: '🦵', name: '物理治療師', req: [E('大學'), S('study', 70)], salary: 5, fit: [['social',50,'pay']], desc: '幫受傷的人重新站起來，可自己開所。' },
     { id: 'pharmacist', cat: 'medical', icon: '💊', name: '藥師', req: [E('大學'), S('study', 80)], salary: 6.5, fit: [['study',70,'stress']], desc: '讓大家安全用藥，可開藥局。' },
     { id: 'vet', cat: 'medical', icon: '🐶', name: '獸醫', req: [E('大學'), S('study', 75)], salary: 5, fit: [['study',70,'stress']], desc: '照顧動物的健康。' },
-    { id: 'dentist', cat: 'medical', icon: '🦷', name: '牙醫', req: [E('大學'), S('study', 88)], salary: 12, fit: [['study',80,'stress']], desc: '守護大家的牙齒；讀書時間長。' },
+    { id: 'dentist', cat: 'medical', icon: '🦷', name: '牙醫', req: [E('大學'), F('major_med'), S('study', 88)], salary: 12, fit: [['study',80,'stress']], desc: '守護大家的牙齒；讀書時間長。' },
     { id: 'doctor', cat: 'medical', icon: '👩‍⚕️', name: '醫師', req: [E('大學'), F('major_med'), S('study', 90), S('health', 50)], salary: 10, senior: { years: 7, salary: 20 }, fit: [['study',85,'stress'], ['health',55,'stress']], desc: '治療病人；讀書最久、責任最重。' },
     { id: 'psych', cat: 'medical', icon: '💬', name: '心理師', req: [E('研究所'), S('study', 75), S('social', 60)], salary: 5, fit: [['social',60,'stress']], desc: '陪伴壓力大的人走過低潮。' },
 
@@ -105,4 +105,9 @@
 
   D.jobById = {};
   D.jobs.forEach((j) => (D.jobById[j.id] = j));
+
+  // 要通過國家考試、專業證照或長期專業訓練的工作：只能靠自己達到條件，朋友推薦也不行
+  ['nurse', 'medtech', 'pt', 'pharmacist', 'vet', 'dentist', 'doctor', 'psych', 'teacher', 'professor',
+    'civil_p', 'civil_h', 'police', 'firefighter', 'social', 'accountant', 'actuary', 'lawyer', 'architect',
+    'pilot', 'athlete', 'aircraft', 'ai_eng'].forEach((id) => (D.jobById[id].noReferral = true));
 })(window.LG = window.LG || {});

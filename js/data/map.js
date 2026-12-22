@@ -45,7 +45,7 @@
           key: 'gsat',
           note: '高中生：看學測',
           nodes: [
-            { label: '醫學系', name: '醫學系', need: '學測 90 分＋三類組' },
+            { label: '醫學系、牙醫系', name: '醫學系、牙醫系', need: '學測 90 分＋三類組' },
             { label: '頂尖大學熱門系', name: '頂尖大學', need: '學測 75 分' },
             { label: '一般大學', name: '一般大學', need: '學測 55 分' },
             { label: '私立大學', name: '私立大學', need: '學測 40 分' },

@@ -547,7 +547,7 @@
         text: `你的學力 ${Math.round(st.stats.study)}，考試運氣 ${luck >= 0 ? '+' : ''}${luck}，學習歷程讓個人申請加 ${bonus} 分，換算為 ${score} 分。你要怎麼選？`,
         ctx,
         options: [
-          { label: '醫學系', req: [{ score: 90 }, { flag: 'stream_3' }], tier: 5, effects: { study: 3 }, set: { track: 'univ', edu: '高中', flags: ['major_med'] }, result: '你考上了醫學系！接下來要讀很多年的書。' },
+          { label: '醫學系、牙醫系', req: [{ score: 90 }, { flag: 'stream_3' }], tier: 5, effects: { study: 3 }, set: { track: 'univ', edu: '高中', flags: ['major_med'] }, result: '你考上了醫學系（牙醫系）！以後可以當醫師或牙醫，接下來要讀很多年的書。' },
           { label: '頂尖大學熱門系', req: [{ score: 75 }], tier: 4, effects: { study: 2, happy: 2 }, set: { track: 'univ', edu: '高中' }, result: '你考上了頂尖大學！' },
           { label: '一般大學', req: [{ score: 55 }], tier: 3, effects: { happy: 2 }, set: { track: 'univ', edu: '高中' }, result: '你考上了大學。' },
           { label: '私立大學', req: [{ score: 40 }], tier: 2, effects: { happy: 1, money: -50000 }, set: { track: 'univ', edu: '高中' }, result: '你進入私立大學，學費比較高。' },

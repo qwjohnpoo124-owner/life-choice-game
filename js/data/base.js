@@ -99,7 +99,7 @@
     cert_care: '照顧服務員結訓證書',
     cert_tour: '導遊領隊證照',
     cert_estate: '不動產經紀營業員證照',
-    major_med: '讀醫學系',
+    major_med: '讀醫學系或牙醫系',
     stream_3: '高中選三類組',
     ai_wave: 'AI 浪潮來臨後',
     invest: '有在定期定額投資',

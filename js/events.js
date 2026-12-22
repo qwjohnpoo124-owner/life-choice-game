@@ -391,7 +391,7 @@
     const pay = (j) => (Array.isArray(j.salary) ? (j.salary[0] + j.salary[1]) / 2 : j.salary);
     const cur = st.job ? pay(D.jobById[st.job]) : 0;
     const cands = D.jobs.filter((j) => {
-      if (pay(j) <= cur) return false;
+      if (j.noReferral || pay(j) <= cur) return false;
       const ev = C.evaluate(st, j.req);
       if (ev.ok) return false;
       return ev.items.filter((i) => !i.ok).every((i) => i.numeric && i.gap <= 15);
