@@ -859,6 +859,7 @@
         ${pic('ending_' + e.type.id, 'end-art', '', e.type.name) || `<div class="big-icon">${e.type.icon}</div>`}        <p class="end-line">${esc(st.name)}在 ${e.deathAge} 歲這年，帶著滿滿的回憶走完了人生旅程。</p>
         <h2>結局：${esc(e.type.name)}</h2>
         <p>${esc(e.type.text)}</p>
+        ${e.near ? `<p class="note">差一點就是另一種人生：${e.near.icon} ${esc(e.near.name)}</p>` : ''}
         <p class="note">你一共做了 ${st.choices} 個選擇。</p>
       </div>
       ${lifeCard(e)}`;

@@ -48,6 +48,7 @@
     st.rentMult = st.rentMult || 1;
     st.pensionMult = st.pensionMult || 1;
     st.economy = st.economy || 'normal';
+    st.actCount = st.actCount || {}; // 每種時間分配一生做了幾次（結局用）
     st.timePenalty = st.timePenalty || 0;
     if (LG.money) LG.money.init(st);
     if (!st.society) {
@@ -198,6 +199,9 @@
       const job = D.jobById[st.job];
       const monthly = jobSalary(st, job, 'salary-' + st.round);
       st.lastSalary = monthly;
+      // 記下做最久的那份工作（結局用）
+      const tenure = a - st.jobStart;
+      if (!st.longJob || tenure > st.longJob.years) st.longJob = { id: st.job, years: tenure };
       // 薪水會跟著物價慢慢調整（st.costMult），但放著不動的現金不會
       // 加薪有上限：基層工作（月薪 3.5 萬以下）最多 +25%，其他工作最多 +60%（主管、外派、挖角加起來）
       const basePay = Array.isArray(job.salary) ? (job.salary[0] + job.salary[1]) / 2 : job.salary;
@@ -449,6 +453,7 @@
     }
     if (LG.money) LG.money.onTime(st, picks);
     st.lastActions = Object.keys(picks).filter((k) => picks[k] > 0);
+    Object.keys(picks).forEach((k) => (st.actCount[k] = (st.actCount[k] || 0) + picks[k] * (rd.k || 1)));
     rd.timePicks = picks;
     st.choices++;
     afterTime(st);
@@ -914,6 +919,11 @@
     return order.find((e) => st.edu.history.includes(e)) || '國小';
   }
 
+  // 結局用的職業分類
+  const CRAFT_JOBS = ['electrician', 'hvac', 'mechanic', 'cnc', 'chef', 'baker', 'hair', 'nail', 'aircraft', 'semi_equip', 'builder', 'farmer', 'fisher', 'nightmarket', 'eatery', 'trucker'];
+  const HELP_JOBS = ['nurse', 'doctor', 'dentist', 'teacher', 'preschool', 'social', 'firefighter', 'police', 'carer', 'pt', 'psych', 'soldier', 'medtech', 'vet'];
+  const DREAM_JOBS = ['athlete', 'esports', 'youtuber', 'freelance', 'startup', 'designer'];
+
   function computeEnding(st) {
     const a = {
       study: avg(st.hist.study), health: avg(st.hist.health),
@@ -947,8 +957,27 @@
       { id: 'social', name: '溫暖人緣', icon: '🤝', score: lin(a.social, 53, 61.6) + family + (st.flags.cared_parents ? 2 : 0), text: '你身邊總是有朋友和家人，大家都很喜歡你。' },
       { id: 'health', name: '健康長壽', icon: '🌿', score: lin(a.health, 65.7, 74.3) + (st.deathAge >= 88 ? 3 : 0), text: '你照顧好自己的身體，活得健康又有活力。' },
       { id: 'adventure', name: '冒險家', icon: '🧭', score: 45 + exp * 9 + Math.max(0, st.jobsHad.length - 2) * 4, text: '你勇敢嘗試不同的路，人生精彩又豐富。' },
-    ].sort((x, y) => y.score - x.score);
-    const type = cand[0].score >= 66 ? cand[0] : { id: 'ordinary', name: '平凡的幸福', icon: '☀️', text: '你踏實地過好每一天，平凡就是最真實的幸福。' };
+    ];
+    // 職業與生活方式的結局：看做最久的那份工作、陪伴家人、防詐和當志工
+    const lj = st.longJob && st.longJob.years >= 5 ? st.longJob : null;
+    const inSet = (set) => lj && set.includes(lj.id);
+    const vol = (st.actCount && st.actCount.volunteer) || 0;
+    const kids = st.home ? st.home.kids : [];
+    const kidHappy = kids.length ? kids.reduce((s2, k) => s2 + k.happy, 0) / kids.length : 0;
+    cand.push(
+      { id: 'craft', name: '職人精神', icon: '🛠️', score: inSet(CRAFT_JOBS) ? 42 + Math.min(lj.years, 30) * 0.9 + (st.flags.cert_b ? 5 : 0) : 0, text: `你當了 ${lj ? lj.years : 0} 年的${lj ? D.jobById[lj.id].name : ''}，把一門手藝練到最好，大家都說找你最放心。` },
+      { id: 'helper', name: '助人之路', icon: '🤲', score: (inSet(HELP_JOBS) ? 44 + lj.years * 1.0 : 40) + Math.min(vol, 12) * 1.8, text: '你一輩子都在幫助別人：照顧病人、守護安全、陪伴需要的人。這個社會因為你而更溫暖。' },
+      { id: 'dream', name: '追夢人', icon: '🌠', score: inSet(DREAM_JOBS) ? 42 + Math.min(lj.years, 25) * 0.9 + (a.happy - 60) / 2 : 0, text: '你沒有走大家都走的路，而是勇敢追自己的夢。有起有落，但你從不後悔。' },
+      { id: 'family', name: '兒孫滿堂', icon: '👨‍👩‍👧‍👦', score: st.flags.married && kids.length >= 2 ? 58 + kids.length * 5 + (kidHappy - 55) / 2 : 0, text: '你用心陪伴孩子長大，晚年家裡總是熱熱鬧鬧，孩子們也常常回家看你。' },
+      { id: 'guardian', name: '火眼金睛', icon: '🔍', score: st.ev.scamSpotted >= 3 ? 35 + Math.min(st.ev.scamSpotted, 8) * 3 + (st.stats.literacy - 60) / 2 - st.ev.scammed * 10 : 0, text: '詐騙、假消息、奇怪的投資，都逃不過你的眼睛。你不只保護了自己，也提醒了身邊的人。' },
+    );
+    cand.sort((x, y) => y.score - x.score);
+    // 晚年還背著很多債：不管其他表現多好，都是這個結局（提醒孩子量入為出）
+    const type = worth <= -5000000
+      ? { id: 'debt', name: '被錢追著跑', icon: '💸', text: '你一輩子都在跟帳單賽跑，到老還背著債。如果早一點學會「先存再花」、不借錢消費，人生會輕鬆很多。' }
+      : cand[0].score >= 66 ? cand[0] : { id: 'ordinary', name: '平凡的幸福', icon: '☀️', text: '你踏實地過好每一天，平凡就是最真實的幸福。' };
+    // 第二名：讓孩子知道「差一點就是另一種人生」
+    const near = cand.find((c) => c.id !== type.id && c.score >= 55);
 
     // 如果重來：找差距最小的一次錯過
     // 升學關卡的錯過優先，其次才是工作；同類裡挑差距最小的
@@ -977,7 +1006,8 @@
     if (!redo.length) redo.push('你的人生已經很精彩了！下次試試不同的選擇，看看會走出什麼樣的路。');
 
     return {
-      deathAge: st.deathAge, avg: a, titles, type, redo,
+      scores: Object.fromEntries(cand.map((c) => [c.id, Math.round(c.score)])),
+      deathAge: st.deathAge, avg: a, titles, type, redo, near: near ? { name: near.name, icon: near.icon } : null,
       edu: eduName(st),
       job: st.jobsHad.length ? D.jobById[st.jobsHad[st.jobsHad.length - 1]].name : '—',
       jobs: st.jobsHad.map((id) => D.jobById[id].name),
