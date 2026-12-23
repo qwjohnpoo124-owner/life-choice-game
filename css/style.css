@@ -511,3 +511,6 @@ img { -webkit-user-drag: none; }
 .paycalc summary { cursor: pointer; padding: 6px 0; }
 .paycalc ul { list-style: none; margin: 0; padding: 0; }
 .notes .paycalc li { display: flex; justify-content: space-between; gap: 12px; border: none; background: none; margin: 0; padding: 3px 8px; }
+
+.fl-y { display: block; opacity: .65; font-size: .8em; }
+.fl-span { margin-left: 8px; font-weight: normal; opacity: .7; }

@@ -67,6 +67,12 @@
 
   // 快速模式：每個階段只玩 1–2 回合，但升學關卡的年齡（12、15、18、20、22 歲）都要有
   const QUICK_AGES = { s0: [3], s1: [8], s2: [10], s3: [12], s4: [13, 15], s5: [16, 18], s6: [20, 22], s7: [26, 32], s8: [39, 46, 53], s9: [58, 62] };
+  // 退休後的生活方式：每年在基本生活費之外多花多少
+  const RETIRE_STYLE = {
+    thrift: { name: '節儉', cost: 0 },
+    comfort: { name: '舒適', cost: 200000 },
+    enjoy: { name: '享受', cost: 600000 },
+  };
   const OLD_ROUNDS = (st) => (st.quick ? 3 : 5);
 
   // 一回合相當於完整模式的幾回合：快速模式的時間效果、自然變化要放大
@@ -318,13 +324,22 @@
       const rate = clamp(0.8 - st.stats.finance / 250, 0.45, 0.75) - (st.flags.saver ? 0.1 : 0);
       add('out', '吃喝玩樂與購物', Math.max(0, sumIn - sumOut) * rate);
     }
+    // 退休後的生活花費：照玩家選的生活方式扣；付不起時，這幾年先改過比較省的生活
+    if (st.status === 'retired' && st.retireStyle) {
+      const have = (LG.money ? LG.money.liquid(st) : st.money) + sumIn - sumOut;
+      const order = ['enjoy', 'comfort', 'thrift'];
+      const want = st.retireStyle;
+      const got = order.slice(order.indexOf(want)).find((id) => id === 'thrift' || have >= RETIRE_STYLE[id].cost * st.costMult * years);
+      if (got !== want) notes.push({ type: 'bad', text: `存款不夠過「${RETIRE_STYLE[want].name}」的退休生活，這幾年先改成「${RETIRE_STYLE[got].name}」。` });
+      add('out', `${RETIRE_STYLE[got].name}生活`, RETIRE_STYLE[got].cost * st.costMult * years);
+    }
     let net = flow.in.reduce((s, x) => s + x.v, 0) - flow.out.reduce((s, x) => s + x.v, 0);
     st.money += net;
     if (LG.money) LG.money.afterSettle(st, years, net, notes, add);
     net = flow.in.reduce((s, x) => s + x.v, 0) - flow.out.reduce((s, x) => s + x.v, 0);
     st.maxMoney = Math.max(st.maxMoney, LG.money ? LG.money.netWorth(st) : st.money);
     st.maxDebt = Math.min(st.maxDebt, st.money);
-    if (flow.in.length || flow.out.length) notes.unshift({ type: 'money', flow, net, inv: Math.round(invChange), pay: income && st.status === 'work' && st.rd ? st.rd.payCalc : null, pension: st.status === 'retired' && st.rd ? st.rd.pension : null });
+    if (flow.in.length || flow.out.length) notes.unshift({ type: 'money', years, from: st.prevAge, to: a, flow, net, inv: Math.round(invChange), pay: income && st.status === 'work' && st.rd ? st.rd.payCalc : null, pension: st.status === 'retired' && st.rd ? st.rd.pension : null });
     return net;
   }
 
@@ -715,6 +730,21 @@
       };
     }
 
+    // 退休後想過哪一種生活：決定之後每年多花多少（金額會跟著物價調整）
+    if (st.status === 'retired' && !st.retireStyle && once('g_retire_style')) {
+      const cost = (id) => C.fmtMoney(Math.round((RETIRE_STYLE[id].cost * st.costMult) / 10000) * 10000);
+      return {
+        id: 'g_retire_style', art: 'choice_retire_life', gate: true, icon: '🌅', title: '退休後想過哪一種生活？',
+        text: '基本的生活費之外，你想多花多少錢在自己身上？這會影響你以後每一年的花費。',
+        options: [
+          { label: '節儉：只花基本生活費', effects: { finance: 2 }, set: { retireStyle: 'thrift' }, result: '你在公園運動、去圖書館看書，自己煮飯，錢留得比較久。' },
+          { label: `舒適：每年多花約 ${cost('comfort')}`, effects: { happy: 3 }, set: { retireStyle: 'comfort' }, result: '你偶爾和朋友上館子、每年出門玩幾趟，日子過得舒服。' },
+          { label: `享受：每年多花約 ${cost('enjoy')}`, req: [{ money: Math.round((RETIRE_STYLE.enjoy.cost * 10 * st.costMult) / 100000) * 100000 }], effects: { happy: 6 }, set: { retireStyle: 'enjoy' }, result: '你出國旅行、學新的才藝、常常請家人吃飯，過得很精彩。' },
+        ],
+        tip: '退休後可能還要生活 20 年以上。每年花多少，會決定存款能用多久。',
+      };
+    }
+
     if (st.job && st.status === 'work' && a >= 60 && a < 65 && !st.flags.asked_retire && once('g_retire')) {
       return {
         id: 'g_retire', gate: true, icon: '🌅', title: '要退休了嗎？',
@@ -840,6 +870,7 @@
     if (s.flags) s.flags.forEach((f) => (st.flags[f] = true));
     if (s.job) takeJob(st, s.job);
     if (s.retire) retire(st);
+    if (s.retireStyle) st.retireStyle = s.retireStyle;
   }
 
   function takeJob(st, jobId) {
@@ -1013,7 +1044,7 @@
     const exp = ['started_biz', 'abroad', 'expat', 'exchange', 'moved_north'].filter((f) => st.flags[f]).length;
     const family = st.home && (st.home.partner === 'married' || st.home.kids.length) ? 3 : 0;
     const cand = [
-      { id: 'rich', name: '富足安穩', icon: '💰', score: worth >= 30000000 ? 60 + (15 * Math.log10(worth / 30000000)) / Math.log10(5) : 0, text: '你懂得存錢和理財，晚年過得安穩又自在。' },
+      { id: 'rich', name: '富足安穩', icon: '💰', score: worth >= 45000000 ? 60 + (15 * Math.log10(worth / 45000000)) / Math.log10(5) : 0, text: '你懂得存錢和理財，晚年過得安穩又自在。' },
       { id: 'scholar', name: '學者之路', icon: '🎓', score: lin(a.study, 57, 78.7) + (st.edu.level >= 5 ? 8 : 0), text: '你一路學習，用知識開出了許多條路。' },
       { id: 'social', name: '溫暖人緣', icon: '🤝', score: lin(a.social, 53, 61.6) + family + (st.flags.cared_parents ? 2 : 0), text: '你身邊總是有朋友和家人，大家都很喜歡你。' },
       { id: 'health', name: '健康長壽', icon: '🌿', score: lin(a.health, 65.7, 74.3) + (st.deathAge >= 88 ? 3 : 0), text: '你照顧好自己的身體，活得健康又有活力。' },

@@ -117,11 +117,6 @@
     if (st.flags.car) add('out', '油錢與保養', D.costs.car * cm * years);
     const earning = ['work', 'retired', 'seeking'].includes(st.status); // 還在讀書時由爸媽負擔
     if (st.home.pet && earning) add('out', '寵物飼料與醫療', D.costs.pet * cm * years);
-    // 退休後：資產多的人會多花一點在旅行和生活上（每年約總資產的 4%）
-    if (st.status === 'retired') {
-      const w = investTotal(st) + Math.max(0, st.money);
-      if (w > 3000000) add('out', '旅行與退休生活', w * 0.04 * years);
-    }
     if (st.flags.lotto) {
       add('out', '樂透', D.costs.lotto * years);
       st.spent.lotto += D.costs.lotto * years;

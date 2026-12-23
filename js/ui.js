@@ -427,11 +427,13 @@
   function moneyFlow(n) {
     const all = n.flow.in.concat(n.flow.out);
     const max = Math.max(1, ...all.map((x) => x.v));
-    const row = (x, side) => `<div class="fl-row ${side}"><span class="fl-l">${esc(x.label)}</span>
+    // 一回合可能是好幾年：標出每年大約多少，才不會以為是一年花掉的
+    const per = (v) => (n.years > 1 ? `<small class="fl-y">每年約 ${esc(C.fmtMoney(Math.round(v / n.years / 1000) * 1000))}</small>` : '');
+    const row = (x, side) => `<div class="fl-row ${side}"><span class="fl-l">${esc(x.label)}${per(x.v)}</span>
       <i class="fl-bar"><i style="width:${Math.max(2, (x.v / max) * 100)}%"></i></i>
       <b>${side === 'in' ? '+' : '−'}${esc(C.fmtMoney(x.v).replace('−', ''))}</b></div>`;
     return `<div class="flow">
-      <div class="fl-title">💰 這段時間的錢</div>
+      <div class="fl-title">💰 這段時間的錢${n.years > 1 ? `<small class="fl-span">${n.from}～${n.to} 歲，共 ${n.years} 年</small>` : ''}</div>
       ${n.flow.in.length ? `<div class="fl-h">錢從哪裡來</div>${n.flow.in.map((x) => row(x, 'in')).join('')}` : ''}
       ${payCalc(n.pay)}${pensionCalc(n.pension)}
       ${n.flow.out.length ? `<div class="fl-h">錢去了哪裡</div>${n.flow.out.sort((a, b) => b.v - a.v).map((x) => row(x, 'out')).join('')}` : ''}
