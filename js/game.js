@@ -166,7 +166,6 @@
   const isPublic = (j) => j.stable || ['teacher', 'police', 'firefighter', 'soldier'].includes(j.id);
 
   const MIN_WAGE = 29500; // 2026 年基本工資（月薪）
-  const INSURED_CAP = 45800; // 勞保投保薪資上限
 
   // 綜合所得稅：年薪扣掉免稅額與扣除額（約 44.6 萬）後，依級距累進
   const TAX_BRACKETS = [[590000, 0.05], [1330000, 0.12], [2660000, 0.2], [4980000, 0.3], [Infinity, 0.4]];
@@ -224,7 +223,7 @@
       // 公務員、老師、警消、軍人全國同一套俸給，不受地區影響
       if (!isPublic(job)) {
         const north = D.regions.find((r) => r.id === 'north');
-        const at = st.flags.moved_north ? north : reg;
+        const at = st.flags.moved_north && !st.flags.home_town ? north : reg;
         const m = at.salary * (job.tech && at.techBonus ? at.techBonus : 1);
         if (Math.abs(m - 1) > 0.001) { mult *= m; steps.push([`在${at.name}工作`, m]); }
         if (fixed && !['professor', 'pilot', 'attendant'].includes(job.id)) {
@@ -276,36 +275,28 @@
       add('in', '年終、獎金與加班費', extra * years);
       // 勞健保（自付約 3.5%）與綜合所得稅（累進稅率）
       add('out', '勞健保費', income * 0.035);
-      // 退休金的準備（跟台灣的勞保、勞退一樣）：
-      // 勞保：記下每年的投保薪資（上限 45,800 元），退休時月領＝平均投保薪資 × 年資 × 1.55%
-      // 勞退：老闆每月提撥薪水的 6% 到個人帳戶；自提 6% 的人自己再多存 6%。帳戶每年約有 3% 的收益
-      const payM = income / years / 12;
-      st.workYears = (st.workYears || 0) + years;
-      st.insSum = (st.insSum || 0) + Math.min(payM, INSURED_CAP * st.costMult) * years;
-      st.pensionPot = (st.pensionPot || 0) * Math.pow(1.03, years) + income * (st.flags.pension6 ? 0.12 : 0.06);
-      if (st.flags.pension6) add('out', '勞退自提 6%', income * 0.06);
+      // 退休金的準備：依工作身分累積年資和帳戶（規則在 js/pension.js）
+      LG.pension.work(st, job, pay, years, add);
       add('out', '所得稅', incomeTax(income / years, st.costMult) * years);
-      const rent = st.flags.house ? 0 : 7000 * reg.rent * (st.flags.moved_north ? 2 : 1) * st.rentMult;
+      const rent = st.flags.house || st.flags.home_town ? 0 : 7000 * reg.rent * (st.flags.moved_north ? 2 : 1) * st.rentMult;
       add('out', '生活費', 14000 * st.costMult * 12 * years * share * frugal);
       add('out', '房租', rent * 12 * years * rentShare);
     } else if (st.status === 'retired') {
-      // 勞保年金：平均投保薪資 × 工作年資 × 1.55%（65 歲前提早領，每早一年少 4%；60 歲前不能領）
-      // 勞退月退：個人帳戶的錢分大約 20 年領；沒工作過的人只有國民年金，每月約 4 千元
-      if (!st.workYears) {
-        income = 4000 * st.costMult * 12 * years;
-        add('in', '國民年金', income);
-      } else {
-        const early = a >= 65 ? 1 : a >= 60 ? 1 - 0.04 * (65 - a) : 0;
-        const labor = (st.insSum / st.workYears) * st.workYears * 0.0155 * st.pensionMult * early;
-        if (a >= 60 && st.potMonthly == null) st.potMonthly = (st.pensionPot || 0) / 240;
-        const pot = a >= 60 ? st.potMonthly || 0 : 0;
-        add('in', '勞保年金', labor * 12 * years);
-        add('in', '勞退月退', pot * 12 * years);
-        income = (labor + pot) * 12 * years;
+      // 退休金依做過的工作、年資、薪水、自提和幾歲開始領來算（規則在 js/pension.js）
+      const rows = LG.pension.retired(st, years);
+      rows.forEach(([label, m]) => add('in', label, m * 12 * years));
+      income = rows.reduce((s, x) => s + x[1], 0) * 12 * years;
+      st.rd.pension = rows.map(([label, m, why]) => [label, Math.round(m), why]);
+      if (st.pen && st.pen.potDone && !st.pen.potTold) {
+        st.pen.potTold = true;
+        notes.push({ type: 'info', text: '退休金個人帳戶的錢領完了，之後要靠年金和自己的存款生活。' });
       }
-      add('out', '生活費', 20000 * st.costMult * 12 * years * share * frugal);
-      // 沒買房子的人，退休後還是要付房租
-      if (!st.flags.house) add('out', '房租', 7000 * reg.rent * (st.flags.moved_north ? 2 : 1) * st.rentMult * 12 * years * rentShare);
+      // 搬回老家：住自己家的老房子，不用付房租，生活費也比較低
+      const live = 20000 * (st.flags.home_town ? 0.85 : 1);
+      add('out', '生活費', live * st.costMult * 12 * years * share * frugal);
+      if (st.flags.retire_travel && a - years < 80) add('out', '退休旅行', 40000 * st.costMult * years);
+      // 沒買房子、也沒搬回老家的人，退休後還是要付房租
+      if (!st.flags.house && !st.flags.home_town) add('out', '房租', 7000 * reg.rent * (st.flags.moved_north ? 2 : 1) * st.rentMult * 12 * years * rentShare);
     } else if (st.status === 'seeking') {
       add('out', '生活費', 8000 * st.costMult * 12 * years * frugal); // 找工作時住家裡、省著用
     } else if (a >= 7 && a <= 18) {
@@ -333,7 +324,7 @@
     net = flow.in.reduce((s, x) => s + x.v, 0) - flow.out.reduce((s, x) => s + x.v, 0);
     st.maxMoney = Math.max(st.maxMoney, LG.money ? LG.money.netWorth(st) : st.money);
     st.maxDebt = Math.min(st.maxDebt, st.money);
-    if (flow.in.length || flow.out.length) notes.unshift({ type: 'money', flow, net, inv: Math.round(invChange), pay: income && st.status === 'work' && st.rd ? st.rd.payCalc : null });
+    if (flow.in.length || flow.out.length) notes.unshift({ type: 'money', flow, net, inv: Math.round(invChange), pay: income && st.status === 'work' && st.rd ? st.rd.payCalc : null, pension: st.status === 'retired' && st.rd ? st.rd.pension : null });
     return net;
   }
 
@@ -432,9 +423,10 @@
     }
 
     // 65 歲一定退休
+    if (st.age >= 65 && st.status === 'seeking') retire(st); // 找工作中的人到 65 歲也開始領退休金
     if (st.job && st.age >= 65 && st.status === 'work') {
       retire(st);
-      rd.notes.push({ type: 'info', text: '你到了 65 歲，正式退休了，開始領勞保年金。' });
+      rd.notes.push({ type: 'info', text: '你到了 65 歲，正式退休了，開始領退休金。' });
     }
 
     // 快樂太低會倦怠

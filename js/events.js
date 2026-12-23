@@ -255,8 +255,8 @@
       else { st.rentMult = (st.rentMult || 1) * 1.1; item.explain.push('你是租屋族，房租變貴了。'); }
       if (st.inv && st.inv.house) { st.inv.house *= 1.1; item.explain.push('你的房子也跟著漲價了。'); }
     } else if (key === 'pension_cut') {
-      if (st.flags.pension6) item.explain.push('你有勞退自提 6%，自己的退休金比較不受影響。');
-      else { st.pensionMult = 0.85; item.explain.push('你只靠勞保年金，退休後的收入會少一些。'); }
+      st.pensionMult = 0.85; // 只影響勞保年金，自己帳戶裡的錢不會變少
+      item.explain.push(st.flags.pension6 ? '勞保年金會變少，但你有自提退休金，自己帳戶裡的錢不受影響。' : '勞保年金會變少。你沒有自提，退休後的收入會少一些。');
     }
     applyItem(st, item, eff);
     return item;

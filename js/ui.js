@@ -416,6 +416,14 @@
       ${p.floor ? '<li><span>算出來低於基本工資，所以照基本工資領</span></li>' : ''}</ul></details>`;
   }
 
+  // 「退休金怎麼算出來的」
+  function pensionCalc(rows) {
+    if (!rows || !rows.length) return '';
+    const w = (v) => `${Math.round(v / 1000) / 10} 萬`;
+    return `<details class="paycalc"><summary>🧮 退休金怎麼算？每月約 ${w(rows.reduce((s, x) => s + x[1], 0))}</summary>
+      <ul>${rows.map(([l, m, why]) => `<li><span>${esc(l)}<br><small>${esc(why)}</small></span><b class="up">${w(m)}</b></li>`).join('')}</ul></details>`;
+  }
+
   function moneyFlow(n) {
     const all = n.flow.in.concat(n.flow.out);
     const max = Math.max(1, ...all.map((x) => x.v));
@@ -425,7 +433,7 @@
     return `<div class="flow">
       <div class="fl-title">💰 這段時間的錢</div>
       ${n.flow.in.length ? `<div class="fl-h">錢從哪裡來</div>${n.flow.in.map((x) => row(x, 'in')).join('')}` : ''}
-      ${payCalc(n.pay)}
+      ${payCalc(n.pay)}${pensionCalc(n.pension)}
       ${n.flow.out.length ? `<div class="fl-h">錢去了哪裡</div>${n.flow.out.sort((a, b) => b.v - a.v).map((x) => row(x, 'out')).join('')}` : ''}
       <div class="fl-net">現金 ${n.net >= 0 ? '多了' : '少了'} <b class="${n.net >= 0 ? 'up' : 'down'}">${esc(C.fmtMoney(Math.abs(n.net)))}</b>
       ${Math.abs(n.inv) >= 1000 ? `｜定存和投資 ${n.inv >= 0 ? '漲了' : '跌了'} <b class="${n.inv >= 0 ? 'up' : 'down'}">${esc(C.fmtMoney(Math.abs(n.inv)))}</b>` : ''}</div>

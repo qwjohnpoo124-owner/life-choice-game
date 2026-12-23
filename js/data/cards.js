@@ -446,8 +446,8 @@
       tip: '談加薪前，先整理好自己做出的成果。',
     },
     {
-      id: 'pension6', stage: 's7', when: [{ hasJob: true }, { noflag: 'pension6' }], icon: '🏧', title: '勞退要不要自提 6%？',
-      text: '公司說你可以自己再多提撥薪水的 6% 到退休金帳戶。',
+      id: 'pension6', stage: 's7', when: [{ hasJob: true }, { noflag: 'pension6' }], icon: '🏧', title: '退休金要不要自提？',
+      text: '除了老闆或政府幫你存的退休金，你也可以每個月自己再多存約 6% 到退休金帳戶。',
       options: [
         { label: '自提 6%', effects: { finance: 4 }, flag: 'pension6', result: '每月少拿一點，但退休時多一筆錢，還能少繳一點稅。' },
         { label: '先不要', effects: { happy: 1 }, result: '你想先把錢留在身邊。' },
@@ -601,8 +601,8 @@
       text: '終於退休了！',
       options: [
         { label: '去當志工', effects: { social: 5, happy: 4 }, flag: 'retire_life', result: '你在醫院當導覽志工，每天都很充實。' },
-        { label: '找份輕鬆的工作', effects: { money: 200000, social: 2 }, flag: 'retire_life', result: '你在社區圖書館兼職，有收入也有朋友。' },
-        { label: '好好休息、到處旅行', effects: { happy: 6, money: -150000 }, flag: 'retire_life', result: '你去了好多以前沒時間去的地方。' },
+        { label: '找份輕鬆的工作', effects: { social: 2 }, flag: 'retire_life', flags: ['retire_job'], result: '你在社區圖書館兼職，每月約有 1.2 萬元收入，也交到新朋友。' },
+        { label: '好好休息、到處旅行', effects: { happy: 6 }, flag: 'retire_life', flags: ['retire_travel'], result: '你每年都安排旅行，去了好多以前沒時間去的地方。（每年約花 4 萬元）' },
       ],
       tip: '退休不是結束，是另一段生活的開始。',
     },
@@ -610,7 +610,7 @@
       id: 'move_back', stage: 's9', when: [{ noflag: 'moved_back' }], icon: '🏘️', title: '要搬回老家嗎？',
       text: '老家的房子空著，鄰居都是從小認識的人。',
       options: [
-        { label: '搬回老家', effects: { happy: 4, health: 2, social: 2 }, flag: 'moved_back', result: '空氣好、生活費低，每天和老朋友泡茶。' },
+        { label: '搬回老家', effects: { happy: 4, health: 2, social: 2 }, flag: 'moved_back', flags: ['home_town'], result: '空氣好、不用付房租、生活費低，每天和老朋友泡茶。' },
         { label: '留在都市', effects: { happy: 1, health: 1 }, flag: 'moved_back', result: '看醫生、搭車都方便。' },
       ],
       tip: '退休後住哪裡，要考慮看醫生和交通方不方便。',
