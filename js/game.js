@@ -712,7 +712,7 @@
     let branch = opt;
     if (opt.chance) {
       const ch = opt.chance;
-      const p = ch.p != null ? ch.p : clamp(st.stats[ch.pStat] / 100, 0.15, 0.9);
+      const p = ch.p != null ? ch.p : clamp(st.stats[ch.pStat] / 100 + (ch.pAdd || 0), 0.15, 0.9);
       const lucky = rng(st, `chance-${st.round}-${card.id}-${optIndex}`).chance(p);
       branch = lucky ? ch.ok : ch.fail;
       result = branch.result;

@@ -327,10 +327,19 @@
       id: 'motor', stage: 's5', ages: [18, 18], must: true, icon: '🛵', title: '滿 18 歲了，要考機車駕照嗎？',
       text: '很多同學都去考機車駕照了。',
       options: [
-        { label: '去考駕照', effects: { happy: 2 }, flag: 'license_motor', result: '考過了！記得戴安全帽、不超速。' },
+        { label: '去考駕照', chance: { pStat: 'literacy', pAdd: 0.2, ok: { effects: { happy: 2 }, flag: 'license_motor', result: '考過了！記得戴安全帽、不超速。' }, fail: { effects: { happy: -2 }, flag: 'motor_failed', result: '筆試的交通規則題目錯太多，沒考過……之後還可以再考。' } } },
         { label: '先不考，搭大眾運輸', effects: { health: 1 }, result: '你繼續搭公車和捷運。' },
       ],
-      tip: '騎車一定要戴安全帽，安全帽要扣好。',
+      tip: '騎車一定要戴安全帽，安全帽要扣好。筆試考的是交通規則，平常多注意就容易考過。',
+    },
+    {
+      id: 'motor_again', art: 'choice_motor', stages: ['s6', 's7', 's8'], repeat: true, when: [{ flag: 'motor_failed' }, { noflag: 'license_motor' }], icon: '🛵', title: '再考一次機車駕照？',
+      text: '上次駕照沒考過。這次要再試一次嗎？',
+      options: [
+        { label: '再去考一次', chance: { pStat: 'literacy', pAdd: 0.2, ok: { effects: { happy: 2 }, flag: 'license_motor', result: '考過了！記得戴安全帽、不超速。' }, fail: { effects: { happy: -1 }, result: '又差一點點……下次再加油。' } } },
+        { label: '先不考了', effects: { health: 1 }, result: '你繼續搭公車和捷運。' },
+      ],
+      tip: '考試前把交通規則題庫讀熟，比較容易考過。',
     },
 
     // ───────── 大學或初入社會（19–22）─────────
@@ -480,7 +489,7 @@
       text: '政府的職訓班開課了，學費大部分有補助。',
       options: [
         { label: '考技術證照（水電、廚師、美髮…）', req: [{ noflag: 'cert_tech' }], effects: { study: 2 }, flag: 'cert_tech', result: '你拿到了技術士證照！' },
-        { label: '考機車駕照', req: [{ noflag: 'license_motor' }], effects: { happy: 1 }, flag: 'license_motor', result: '你拿到了機車駕照！騎車記得戴安全帽。' },
+        { label: '考機車駕照', req: [{ noflag: 'license_motor' }], chance: { pStat: 'literacy', pAdd: 0.3, ok: { effects: { happy: 1 }, flag: 'license_motor', result: '你拿到了機車駕照！騎車記得戴安全帽。' }, fail: { effects: { happy: -1 }, flag: 'motor_failed', result: '駕照沒考過，下次再試試看。' } } },
         { label: '考職業駕照', req: [{ noflag: 'license_pro' }, { flag: 'license_motor' }], effects: {}, flag: 'license_pro', result: '你拿到了職業駕照，可以開貨車、計程車。' },
         { label: '上照顧服務員訓練', req: [{ noflag: 'cert_care' }], effects: { social: 2 }, flag: 'cert_care', result: '你拿到結訓證書，可以從事長照工作。' },
         { label: '考導遊領隊證照', req: [{ noflag: 'cert_tour' }, { lang: 40 }], effects: { lang: 3 }, flag: 'cert_tour', result: '你拿到了導遊領隊證照。' },
