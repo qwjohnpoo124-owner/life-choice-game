@@ -173,28 +173,83 @@
         </div>
         <details class="class-code">
           <summary>🏫 全班同一局（輸入班級代碼）</summary>
-          <p>老師給的 6 碼代碼：同一個代碼的運氣完全一樣，只比選擇。全班要選同一種模式（完整或快速）。</p>
-          <input id="codeInput" maxlength="6" placeholder="例如 AB3K9Q" autocomplete="off">
+          <p>輸入老師給的代碼，再按上面的「開始新人生」或「快速模式」。同一個代碼的運氣完全一樣，只比選擇。全班要選同一種模式。</p>
+          <input id="codeInput" maxlength="10" placeholder="例如 AB3K9Q" autocomplete="off" aria-label="班級代碼">
+          <p class="code-err" id="codeErr" role="alert"></p>
           <button class="btn small" id="btnMakeCode">老師：建立新代碼</button>
           <div id="madeCode"></div>
         </details>
+        <details class="class-code">
+          <summary>🙋 自選開局（做一個像自己的角色）</summary>
+          <p>自己選住在哪裡、家庭和天賦，看看像你的人會走出什麼樣的人生。不想選的可以用抽的。</p>
+          <div class="start-btns row">
+            <button class="btn small" id="btnOwn">完整模式</button>
+            <button class="btn small" id="btnOwnQuick">⚡ 快速模式</button>
+          </div>
+        </details>
       </div>`;
-    const startNew = (quick) => {
-      const code = (root.querySelector('#codeInput').value || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-      ui.setup = { step: 1, name: '', gender: null, quick, code: code.length === 6 ? code : LG.makeCode(), fromClass: code.length === 6 };
+    const startNew = (quick, own) => {
+      const input = root.querySelector('#codeInput');
+      const typed = own ? '' : input.value.trim();
+      const code = G.parseCode(typed);
+      if (typed && !code) {
+        root.querySelector('#codeErr').textContent = '這個代碼不對，請再看一次老師寫的代碼。（不用代碼的話，把格子清空就可以）';
+        input.closest('details').open = true;
+        input.focus();
+        return;
+      }
+      ui.setup = { step: 1, name: '', gender: null, quick, own: !!own, code: code ? code.seed : LG.makeCode(), start: code ? code.start : [0, 0, 0], fromClass: !!code };
       ui.screen = 'setup';
       st = {};
       render();
     };
     root.querySelector('#btnNew').onclick = () => startNew(false);
     root.querySelector('#btnQuick').onclick = () => startNew(true);
+    root.querySelector('#btnOwn').onclick = () => startNew(false, true);
+    root.querySelector('#btnOwnQuick').onclick = () => startNew(true, true);
+    root.querySelector('#codeInput').oninput = () => (root.querySelector('#codeErr').textContent = '');
     const lb = root.querySelector('#btnLoad');
     if (lb) lb.onclick = () => { st = saved; ui.screen = 'game'; render(); };
     root.querySelector('#btnMakeCode').onclick = () => {
-      const c = LG.makeCode();
-      root.querySelector('#codeInput').value = c;
-      root.querySelector('#madeCode').innerHTML = `班級代碼：<b class="code">${c}</b>（寫在黑板上，請學生輸入）`;
+      // 可以指定開局；改選項時前 6 碼不變，所以能讓各組「運氣一樣、開局不同」
+      const seed = LG.makeCode();
+      const start = [0, 0, 0];
+      const box = root.querySelector('#madeCode');
+      box.innerHTML = `<div>班級代碼：<b class="code" id="newCode"></b><br>寫在黑板上，請學生輸入。</div>
+        <p>想指定開局的話，在下面選，代碼會跟著變。沒選的就是用抽的，全班抽到的也一樣。</p>${startPicker(start)}`;
+      const show = () => {
+        const c = G.makeStartCode(seed, start);
+        box.querySelector('#newCode').textContent = c;
+        root.querySelector('#codeInput').value = c;
+        root.querySelector('#codeErr').textContent = '';
+      };
+      bindPicker(box, start, show);
+      show();
     };
+  }
+
+  // 選居住地、家庭、天賦（老師指定開局、學生自選開局共用）。start 是三個數字，0 代表用抽的
+  const START_KINDS = () => [
+    { kind: '居住地', list: D.regions, text: (x) => x.desc + '。' + x.effect },
+    { kind: '家庭背景', list: D.families, text: (x) => '優點：' + x.good + '。挑戰：' + x.hard },
+    { kind: '天賦', list: D.talents, text: (x) => x.desc },
+  ];
+  function startPicker(start) {
+    return `<div class="picker">${START_KINDS().map((k, i) => `<div class="pk"><b>${k.kind}</b>
+      <div class="pk-opts" data-i="${i}" role="group" aria-label="${k.kind}">${[{ icon: '🎲', name: '用抽的' }].concat(k.list)
+        .map((x, n) => `<button type="button" class="pk-chip ${start[i] === n ? 'sel' : ''}" aria-pressed="${start[i] === n}" data-n="${n}">${x.icon} ${esc(x.name)}</button>`).join('')}</div>
+      <small class="pk-text">${start[i] ? esc(k.text(k.list[start[i] - 1])) : '開局時抽出來'}</small></div>`).join('')}</div>`;
+  }
+  function bindPicker(box, start, onChange) {
+    box.querySelectorAll('.pk-opts .pk-chip').forEach((b) => (b.onclick = () => {
+      const g = b.parentElement;
+      const i = +g.dataset.i;
+      start[i] = +b.dataset.n;
+      g.querySelectorAll('.pk-chip').forEach((x) => { x.classList.toggle('sel', x === b); x.setAttribute('aria-pressed', x === b); });
+      const k = START_KINDS()[i];
+      g.parentElement.querySelector('.pk-text').textContent = start[i] ? k.text(k.list[start[i] - 1]) : '開局時抽出來';
+      if (onChange) onChange();
+    }));
   }
 
   // ───────── 建立角色 ─────────
@@ -211,16 +266,18 @@
             <button class="gcard ${s.gender === 'f' ? 'sel' : ''}" data-g="f">${pic('char_main_f_child_' + (s.gender === 'f' ? 'happy' : 'neutral'), 'gimg', '👧')}女生</button>
           </div>
           <p class="note">職業和升學沒有性別限制。男生在 19 歲以後要服 1 年義務役；女生可以選擇是否報考志願役。</p>
-          <button class="btn primary big" id="btnNext" ${s.gender ? '' : 'disabled'}>下一步：抽出你的起點</button>
+          ${s.own ? `<div class="field">選出像你的起點</div>${startPicker(s.start)}` : ''}
+          <button class="btn primary big" id="btnNext" ${s.gender ? '' : 'disabled'}>${s.own ? '下一步：看看你的起點' : '下一步：抽出你的起點'}</button>
         </div>`;
       const ni = root.querySelector('#nameInput');
+      if (s.own) bindPicker(root, s.start);
       ni.oninput = () => (s.name = ni.value);
       root.querySelectorAll('.gcard').forEach((b) => (b.onclick = () => { s.gender = b.dataset.g; s.name = ni.value; render(); }));
       root.querySelector('#btnNext').onclick = () => {
         s.name = (ni.value || '').trim() || (s.gender === 'f' ? '小美' : '小明');
-        st = G.newGame({ name: s.name, gender: s.gender, seed: s.code, quick: s.quick });
+        st = G.newGame({ name: s.name, gender: s.gender, seed: s.code, quick: s.quick, start: s.start });
         s.step = 2;
-        s.flipped = [false, false, false];
+        s.flipped = s.start.map((n) => s.own && n > 0); // 自己選的不用再翻牌
         render();
       };
       return;
@@ -254,7 +311,7 @@
             .join('')}
         </div>
         <button class="btn primary big" id="btnBegin" ${all ? '' : 'disabled'}>開始人生 ▶</button>
-        ${s.fromClass ? `<p class="note">班級代碼：<b class="code">${esc(st.seed)}</b></p>` : ''}
+        ${s.fromClass ? `<p class="note">班級代碼：<b class="code">${esc(G.codeOf(st))}</b></p>` : ''}
       </div>`;
     // 直接加上翻面的樣式，不重畫整個畫面，翻牌動畫才看得到
     root.querySelectorAll('.flip').forEach(
@@ -326,7 +383,7 @@
         ${familyLine() ? `<dt>家庭</dt><dd>${familyLine()}</dd>` : ''}
         <dt>起點</dt><dd>${region.icon}${region.name}・${fam.icon}${fam.name}・${tal.icon}${tal.name}</dd>
       </dl>
-      <div class="ccode">代碼 ${esc(st.seed)}${st.quick ? '・⚡快速模式' : ''}</div>
+      <div class="ccode">代碼 ${esc(G.codeOf(st))}${st.quick ? '・⚡快速模式' : ''}</div>
       <button class="btn tiny ghost" id="btnHome">${ico('icon_ui_home', '')} 回到首頁</button>
     </aside>`;
   }
@@ -932,7 +989,7 @@
           ${p > 0 ? '<button class="btn" id="prev">◀ 上一頁</button>' : ''}
           ${p < pages.length - 1 ? '<button class="btn primary" id="next">下一頁 ▶</button>' : '<button class="btn primary" id="again">再玩一次</button>'}
         </div>
-        <div class="summary-card">代碼 <b class="code">${esc(st.seed)}</b>${st.quick ? '・⚡快速模式' : ''}：同一個代碼的同學運氣都一樣，比比看大家的人生有什麼不同！</div>
+        <div class="summary-card">代碼 <b class="code">${esc(G.codeOf(st))}</b>${st.quick ? '・⚡快速模式' : ''}：同一個代碼的同學運氣都一樣，比比看大家的人生有什麼不同！</div>
       </div>`;
     root.querySelectorAll('.end-tabs .tab').forEach((b) => (b.onclick = () => { ui.endPage = +b.dataset.p; render(); }));
     const prev = root.querySelector('#prev');
@@ -1009,7 +1066,7 @@
     const fam = D.families.find((f) => f.id === st.family);
     const tal = D.talents.find((t) => t.id === st.talent);
     return `<div class="life-card">
-      <div class="lc-head"><b>${esc(st.name)} 的人生摘要卡</b><span>代碼 <b class="code">${esc(st.seed)}</b>${st.quick ? '・⚡快速' : ''}</span></div>
+      <div class="lc-head"><b>${esc(st.name)} 的人生摘要卡</b><span>代碼 <b class="code">${esc(G.codeOf(st))}</b>${st.quick ? '・⚡快速' : ''}</span></div>
       <div class="lc-start">起點：${reg.icon}${reg.name}・${fam.icon}${fam.name}・${tal.icon}${tal.name}</div>
       <dl>${rows.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
     </div>`;

@@ -514,3 +514,14 @@ img { -webkit-user-drag: none; }
 
 .fl-y { display: block; opacity: .65; font-size: .8em; }
 .fl-span { margin-left: 8px; font-weight: normal; opacity: .7; }
+
+.picker { display: grid; gap: 14px; margin: 12px 0; text-align: left; }
+.pk-opts { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0; }
+.pk-chip { font: inherit; padding: 8px 12px; min-height: 44px; border: 2px solid #c9b8a6; border-radius: 999px; background: #fff; color: inherit; cursor: pointer; }
+.pk-chip.sel { border-color: #3b2f2a; background: #FFC94D; font-weight: 700; }
+.pk-chip:focus-visible { outline: 3px solid #3b82c4; outline-offset: 2px; }
+.pk-text { display: block; opacity: .75; }
+.code-err { color: #b3261e; font-weight: 700; margin: 4px 0; }
+.code-err:empty { display: none; }
+.start-btns.row { flex-direction: row; justify-content: center; flex-wrap: wrap; }
+#codeInput { width: 11em; max-width: 100%; box-sizing: border-box; letter-spacing: 0.1em; margin-bottom: 8px; }

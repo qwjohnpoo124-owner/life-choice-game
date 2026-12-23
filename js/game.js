@@ -11,13 +11,26 @@
   const stageOf = (st) => D.stages.find((s) => s.id === st.schedule[st.round].stage);
 
   // ───────── 建立新人生 ─────────
-  function newGame({ name, gender, seed, quick }) {
+  // 開局代碼：前 6 碼決定運氣；後 3 碼（可以沒有）依序指定居住地、家庭、天賦，0 代表隨機。例如 AB3K9Q-125
+  const START_LISTS = () => [D.regions, D.families, D.talents];
+  function parseCode(text) {
+    const s = String(text || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (s.length !== 6 && s.length !== 9) return null;
+    const tail = s.slice(6).replace(/O/g, '0').replace(/[IL]/g, '1');
+    if (tail && !/^\d{3}$/.test(tail)) return null;
+    const start = tail ? tail.split('').map(Number) : [0, 0, 0];
+    if (start.some((n, i) => n > START_LISTS()[i].length)) return null;
+    return { seed: s.slice(0, 6), start };
+  }
+  const makeStartCode = (seed, start) => seed + (start && start.some(Boolean) ? '-' + start.join('') : '');
+  const codeOf = (st) => makeStartCode(st.seed, st.start);
+
+  function newGame({ name, gender, seed, quick, start }) {
     const r = rng({ seed }, 'setup');
-    const region = r.pick(D.regions);
-    const family = r.pick(D.families);
-    const talent = r.pick(D.talents);
+    // 三項都先照代碼抽好，再換成指定的，沒指定的項目運氣才不會變
+    const [region, family, talent] = START_LISTS().map((list) => r.pick(list)).map((x, i) => (start && start[i] ? START_LISTS()[i][start[i] - 1] : x));
     const st = {
-      v: 1, seed, name: name || '小明', gender, quick: !!quick,
+      v: 1, seed, start: start && start.some(Boolean) ? start : null, name: name || '小明', gender, quick: !!quick,
       region: region.id, family: family.id, talent: talent.id,
       stats: { study: 30, health: 50, social: 30, happy: 30, literacy: 30, finance: 30 }, // 大部分孩子出生時都很健康
       money: 0, lang: 0, portfolio: 0,
@@ -1130,6 +1143,7 @@
     newGame, beginLife, startRound, endRound, applyTime, skipTime, availableActions,
     choose, chooseJob, skipJob, continueAfterResult, optionState, stageOf, eduName,
     save, load, clearSave, avg, quickPresets, jobFit,
+    parseCode, makeStartCode, codeOf,
     nextCardPublic: nextCard,
     _internal: { applyEffects, jobSalary, takeJob },
   };
