@@ -356,7 +356,7 @@
     if (d.special === 'mentor') {
       const job = mentorJob(st);
       if (!job) return null;
-      item.text = `${d.text}「${job.name}」（月薪 ${Array.isArray(job.salary) ? job.salary.join('–') : job.salary} 萬）`;
+      item.text = `${d.text}「${job.name}」（月薪${D.payText(job)}）`;
       item.choices = [
         { label: `接受，去當${job.name}`, takeJob: job.id, result: `你成為了${job.name}！謝謝貴人的推薦。` },
         { label: '謝謝，我想繼續現在的工作', effects: { social: 2 }, result: '你謝謝朋友的好意，關係更好了。' },
@@ -388,7 +388,7 @@
 
   // 貴人推薦：找一個「只差數值一點點」而且收入更好的工作
   function mentorJob(st) {
-    const pay = (j) => (Array.isArray(j.salary) ? (j.salary[0] + j.salary[1]) / 2 : j.salary);
+    const pay = D.payAvg;
     const cur = st.job ? pay(D.jobById[st.job]) : 0;
     const cands = D.jobs.filter((j) => {
       if (j.noReferral || pay(j) <= cur) return false;

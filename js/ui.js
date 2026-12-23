@@ -406,6 +406,16 @@
   }
 
   // 「錢從哪裡來、去了哪裡」條圖
+  // 「月薪怎麼算出來的」：一步一步把公式列出來
+  function payCalc(p) {
+    if (!p) return '';
+    const w = (v) => `${Math.round(v * 10) / 10} 萬`;
+    return `<details class="paycalc"><summary>🧮 月薪怎麼算？${esc(p.job)}每月約 ${w(p.pay / 10000)}</summary>
+      <ul><li><span>${p.fixed ? '台灣平均月薪' : '這段時間的行情'}</span><b>${w(p.base)}</b></li>
+      ${p.steps.map(([l, m]) => `<li><span>${esc(l)}</span><b class="${m >= 1 ? 'up' : 'down'}">×${m.toFixed(2)}</b></li>`).join('')}
+      ${p.floor ? '<li><span>算出來低於基本工資，所以照基本工資領</span></li>' : ''}</ul></details>`;
+  }
+
   function moneyFlow(n) {
     const all = n.flow.in.concat(n.flow.out);
     const max = Math.max(1, ...all.map((x) => x.v));
@@ -415,6 +425,7 @@
     return `<div class="flow">
       <div class="fl-title">💰 這段時間的錢</div>
       ${n.flow.in.length ? `<div class="fl-h">錢從哪裡來</div>${n.flow.in.map((x) => row(x, 'in')).join('')}` : ''}
+      ${payCalc(n.pay)}
       ${n.flow.out.length ? `<div class="fl-h">錢去了哪裡</div>${n.flow.out.sort((a, b) => b.v - a.v).map((x) => row(x, 'out')).join('')}` : ''}
       <div class="fl-net">現金 ${n.net >= 0 ? '多了' : '少了'} <b class="${n.net >= 0 ? 'up' : 'down'}">${esc(C.fmtMoney(Math.abs(n.net)))}</b>
       ${Math.abs(n.inv) >= 1000 ? `｜定存和投資 ${n.inv >= 0 ? '漲了' : '跌了'} <b class="${n.inv >= 0 ? 'up' : 'down'}">${esc(C.fmtMoney(Math.abs(n.inv)))}</b>` : ''}</div>
@@ -629,10 +640,7 @@
       <small>學力 ${Math.round(k.study)}</small>${bar(k.study, '#4A90D9')}<small>快樂 ${Math.round(k.happy)}</small>${bar(k.happy, '#FFC94D')}</div>`;
   }
 
-  function salaryText(j) {
-    if (Array.isArray(j.salary)) return `約 ${j.salary[0]}–${j.salary[1]} 萬（不固定）`;
-    return `${j.salary} 萬${j.senior ? `，做滿 ${j.senior.years} 年約 ${j.senior.salary} 萬` : ''}`;
-  }
+  const salaryText = D.payText;
 
   // 「做得好需要」：數值不夠時，做這份工作會壓力大或收入變少
   function fitLine(j) {

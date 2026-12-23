@@ -72,7 +72,7 @@
     if (c.salary != null) {
       // 月薪（萬元）：銀行借錢前會看收入
       const j = state.job && D.jobById[state.job];
-      const have = j ? Math.round((state.lastSalary || (Array.isArray(j.salary) ? j.salary[0] : j.salary)) * 10) / 10 : 0;
+      const have = j ? Math.round((state.lastSalary || (Array.isArray(j.salary) ? j.salary[0] : j.salary * D.payOf[j.id].start)) * 10) / 10 : 0;
       // gap 乘以 5：月薪差 2 萬以內才算「差一點」
       return { ok: have >= c.salary, label: `月薪 ≥ ${c.salary} 萬（銀行要確認你還得起）`, have, need: c.salary, gap: Math.round((c.salary - have) * 5), numeric: true };
     }

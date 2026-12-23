@@ -151,11 +151,19 @@
       let x = r.next();
       if (job.skew) x = x * x * x; // 大多數人收入偏低，少數人很高
       m = job.salary[0] + (job.salary[1] - job.salary[0]) * x;
-    } else m = job.salary;
-    const years = st.age - st.jobStart;
-    if (job.senior && years >= job.senior.years) m = job.senior.salary;
+    } else m = job.salary * D.payCurve(job, jobExp(st, job));
     return m;
   }
+
+  // 年資：同一個工作算全部，同類的其他工作算一半（換到完全不同的行業就要從頭來）
+  function jobExp(st, job) {
+    if (!st.jobYears) st.jobYears = st.job ? { [st.job]: Math.max(0, st.age - st.jobStart) } : {}; // 舊存檔
+    return Object.keys(st.jobYears).reduce((s, id) => {
+      const j = D.jobById[id];
+      return s + (id === job.id ? 1 : j && j.cat === job.cat ? 0.5 : 0) * st.jobYears[id];
+    }, 0);
+  }
+  const isPublic = (j) => j.stable || ['teacher', 'police', 'firefighter', 'soldier'].includes(j.id);
 
   const MIN_WAGE = 29500; // 2026 年基本工資（月薪）
   const INSURED_CAP = 45800; // 勞保投保薪資上限
@@ -199,29 +207,50 @@
     if (st.status === 'work' && st.job) {
       const job = D.jobById[st.job];
       const monthly = jobSalary(st, job, 'salary-' + st.round);
-      st.lastSalary = monthly;
       // 記下做最久的那份工作（結局用）
       const tenure = a - st.jobStart;
       if (!st.longJob || tenure > st.longJob.years) st.longJob = { id: st.job, years: tenure };
-      // 薪水會跟著物價慢慢調整（st.costMult），但放著不動的現金不會
-      // 加薪有上限：基層工作（月薪 3.5 萬以下）最多 +25%，其他工作最多 +60%（主管、外派、挖角加起來）
-      const basePay = Array.isArray(job.salary) ? (job.salary[0] + job.salary[1]) / 2 : job.salary;
-      const bonus = Math.min(st.salaryBonus, basePay <= 3.5 ? 0.25 : 0.6);
-      let mult = reg.salary * (st.flags.moved_north ? 1.2 : 1) * (1 + bonus) * st.costMult;
-      if (job.tech && reg.techBonus) mult *= reg.techBonus;
-      // 調薪看年資、學力和人緣
-      const seniority = Math.min(1.4, 1 + 0.015 * (a - st.jobStart));
+      // 公式與資料來源寫在 js/data/pay.js：
+      // 全國平均月薪 × 年資 × 學歷與技能 × 地區 × 升遷加薪 × 能力 × 物價，另外加年終、獎金與加班費
+      const steps = []; // 給畫面顯示「薪水怎麼算出來的」
+      const fixed = !Array.isArray(job.salary);
+      const infl = st.costMult;
+      const exp = jobExp(st, job) + years / 2; // 這段時間中間點的年資
+      const curve = D.payCurve(job, exp);
+      let base = fixed ? job.salary : monthly; // 收入不固定的工作，這次抽到的收入
+      let mult = curve;
+      steps.push([`年資 ${Math.round(exp)} 年`, curve]);
+      D.paySkills(st, job).forEach(([n, m]) => { mult *= m; steps.push([n, m]); });
+      // 公務員、老師、警消、軍人全國同一套俸給，不受地區影響
+      if (!isPublic(job)) {
+        const north = D.regions.find((r) => r.id === 'north');
+        const at = st.flags.moved_north ? north : reg;
+        const m = at.salary * (job.tech && at.techBonus ? at.techBonus : 1);
+        if (Math.abs(m - 1) > 0.001) { mult *= m; steps.push([`在${at.name}工作`, m]); }
+      }
+      // 加薪有上限：全國平均已經包含主管，所以基層工作最多 +20%，其他工作最多 +40%（主管、外派、挖角加起來）
+      const bonus = Math.min(st.salaryBonus, D.payAvg(job) < 4 ? 0.2 : 0.4);
+      if (bonus) { mult *= 1 + bonus; steps.push(['升遷與加薪', 1 + bonus]); }
+      // 能力表現看學力和人緣
       const merit = clamp(1 + (st.stats.study - 50) / 400 + (st.stats.social - 50) / 600, 0.88, 1.15);
       const fit = jobFit(st, job);
       const fitMult = fitPayMult(fit);
-      const full = monthly * 10000 * 12 * mult * (job.senior ? 1 : seniority) * merit * years;
-      income = full * fitMult;
+      mult *= merit * fitMult;
+      if (Math.abs(merit * fitMult - 1) >= 0.01) steps.push(['能力表現', merit * fitMult]);
+      if (infl > 1.001) steps.push(['物價調整', infl]);
+      let pay = base * 10000 * mult * infl; // 每月
       // 領固定月薪的工作，不能低於基本工資（2026 年每月 29,500 元）；接案、創業、網紅這類收入不固定的工作沒有保障
-      if (!Array.isArray(job.salary)) income = Math.max(income, MIN_WAGE * 12 * st.costMult * years);
-      if (income < full * 0.97) {
+      const floor = fixed && pay < MIN_WAGE * infl;
+      if (floor) pay = MIN_WAGE * infl;
+      const extra = fixed ? pay * D.payOf[job.id].bonusM : 0; // 一年的年終、獎金與加班費
+      income = (pay * 12 + extra) * years;
+      st.lastSalary = income / years / 12 / infl / 10000; // 每月平均收入（萬），銀行看這個
+      st.rd.payCalc = { job: job.name, base, fixed, steps, pay: Math.round(pay), floor };
+      if (fitMult < 0.97 && !floor) {
         const lack = fit.pay.map((x) => `${x.name}只有 ${x.have}（要 ${x.min}）`).join('、');
-        notes.push({ type: 'bad', text: `當${job.name}需要好的${fit.pay.map((x) => x.name).join('和')}，你的${lack}，客人和案子變少，收入少了 ${Math.round((1 - income / full) * 100)}%。` });
+        notes.push({ type: 'bad', text: `當${job.name}需要好的${fit.pay.map((x) => x.name).join('和')}，你的${lack}，客人和案子變少，收入少了 ${Math.round((1 - fitMult) * 100)}%。` });
       }
+      st.jobYears[job.id] = (st.jobYears[job.id] || 0) + years;
       // 收入不固定的工作連續兩次收入很低：問問看要不要換工作
       st.lowPay = job.skew && monthly < 2.6 ? (st.lowPay || 0) + 1 : 0;
       if (st.lowPay >= 2) {
@@ -229,7 +258,8 @@
         notes.push({ type: 'bad', text: `當${job.name}的收入一直很不穩定，連生活費都不太夠。要不要想想其他工作？` });
         st.rd.forceJobs = true;
       }
-      add('in', '薪水', income);
+      add('in', '薪水', pay * 12 * years);
+      add('in', '年終、獎金與加班費', extra * years);
       // 勞健保（自付約 3.5%）與綜合所得稅（累進稅率）
       add('out', '勞健保費', income * 0.035);
       // 退休金的準備（跟台灣的勞保、勞退一樣）：
@@ -289,7 +319,7 @@
     net = flow.in.reduce((s, x) => s + x.v, 0) - flow.out.reduce((s, x) => s + x.v, 0);
     st.maxMoney = Math.max(st.maxMoney, LG.money ? LG.money.netWorth(st) : st.money);
     st.maxDebt = Math.min(st.maxDebt, st.money);
-    if (flow.in.length || flow.out.length) notes.unshift({ type: 'money', flow, net, inv: Math.round(invChange) });
+    if (flow.in.length || flow.out.length) notes.unshift({ type: 'money', flow, net, inv: Math.round(invChange), pay: income && st.status === 'work' && st.rd ? st.rd.payCalc : null });
     return net;
   }
 
@@ -821,7 +851,7 @@
     if (changed) takeJob(st, jobId);
     rd.doneGates[card.id] = true;
     // 記下「差一點就能選、而且收入更高」的工作，給結局的「如果重來」用
-    const pay = (j) => (Array.isArray(j.salary) ? (j.salary[0] + j.salary[1]) / 2 : j.salary);
+    const pay = D.payAvg;
     let best = null;
     D.jobs.forEach((j) => {
       if (pay(j) <= pay(job)) return;
@@ -972,7 +1002,7 @@
     const exp = ['started_biz', 'abroad', 'expat', 'exchange', 'moved_north'].filter((f) => st.flags[f]).length;
     const family = st.home && (st.home.partner === 'married' || st.home.kids.length) ? 3 : 0;
     const cand = [
-      { id: 'rich', name: '富足安穩', icon: '💰', score: worth >= 20000000 ? 60 + (15 * Math.log10(worth / 20000000)) / Math.log10(5) : 0, text: '你懂得存錢和理財，晚年過得安穩又自在。' },
+      { id: 'rich', name: '富足安穩', icon: '💰', score: worth >= 30000000 ? 60 + (15 * Math.log10(worth / 30000000)) / Math.log10(5) : 0, text: '你懂得存錢和理財，晚年過得安穩又自在。' },
       { id: 'scholar', name: '學者之路', icon: '🎓', score: lin(a.study, 57, 78.7) + (st.edu.level >= 5 ? 8 : 0), text: '你一路學習，用知識開出了許多條路。' },
       { id: 'social', name: '溫暖人緣', icon: '🤝', score: lin(a.social, 53, 61.6) + family + (st.flags.cared_parents ? 2 : 0), text: '你身邊總是有朋友和家人，大家都很喜歡你。' },
       { id: 'health', name: '健康長壽', icon: '🌿', score: lin(a.health, 65.7, 74.3) + (st.deathAge >= 88 ? 3 : 0), text: '你照顧好自己的身體，活得健康又有活力。' },

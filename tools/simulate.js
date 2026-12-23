@@ -8,7 +8,7 @@ const root = path.join(__dirname, '..');
 const ctx = { window: {}, console, localStorage: { getItem: () => null, setItem() {}, removeItem() {} } };
 ctx.window.localStorage = ctx.localStorage;
 vm.createContext(ctx);
-['js/rng.js', 'js/data/base.js', 'js/data/jobs.js', 'js/data/cards.js', 'js/data/events.js', 'js/data/money.js', 'js/data/map.js', 'js/conditions.js', 'js/game.js', 'js/money.js', 'js/events.js'].forEach((f) => {
+['js/rng.js', 'js/data/base.js', 'js/data/jobs.js', 'js/data/pay.js', 'js/data/cards.js', 'js/data/events.js', 'js/data/money.js', 'js/data/map.js', 'js/conditions.js', 'js/game.js', 'js/money.js', 'js/events.js'].forEach((f) => {
   vm.runInContext(fs.readFileSync(path.join(root, f), 'utf8'), ctx, { filename: f });
 });
 const LG = ctx.window.LG;

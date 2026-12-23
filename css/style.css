@@ -505,3 +505,9 @@ img { -webkit-user-drag: none; }
 .stat.money .assets { font-size: max(11.5px, 0.75em); }
 .btn.allin { background: #ffe1d6; border-color: #e0582f; color: #b23a14; font-weight: 800; }
 .btn.allin:disabled { background: #f3eee8; border-color: #d8cfc4; color: #a89a8a; }
+
+/* 月薪怎麼算 */
+.paycalc { margin: 6px 0; font-size: 0.92em; }
+.paycalc summary { cursor: pointer; padding: 6px 0; }
+.paycalc ul { list-style: none; margin: 0; padding: 0; }
+.notes .paycalc li { display: flex; justify-content: space-between; gap: 12px; border: none; background: none; margin: 0; padding: 3px 8px; }

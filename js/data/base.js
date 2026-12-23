@@ -45,10 +45,10 @@
   // 居住地（隨機）
   D.regions = [
     { id: 'north', name: '北部', icon: '🚇', desc: '職缺多、房租高、捷運方便', effect: '薪水 +10%、房租 ×1.8', salary: 1.1, rent: 1.8, stats: {} },
-    { id: 'central', name: '中部', icon: '⚙️', desc: '生活成本適中、精密機械產業多', effect: '技術類工作薪水 +10%', salary: 1.0, rent: 1.0, techBonus: 1.1, stats: {} },
-    { id: 'south', name: '南部', icon: '🏭', desc: '房租較低、半導體園區與工業區多', effect: '房租較低', salary: 1.0, rent: 0.9, stats: {} },
-    { id: 'east', name: '東部', icon: '🏞️', desc: '空氣好、步調慢、觀光業多', effect: '健康 +5', salary: 0.95, rent: 0.85, stats: { health: 5 } },
-    { id: 'island', name: '離島', icon: '🏝️', desc: '人情味濃、交通不便', effect: '人緣 +5', salary: 0.95, rent: 0.85, stats: { social: 5 } },
+    { id: 'central', name: '中部', icon: '⚙️', desc: '生活成本適中、精密機械產業多', effect: '一般薪水 −5%，技術類工作 +5%', salary: 0.95, rent: 1.0, techBonus: 1.1, stats: {} },
+    { id: 'south', name: '南部', icon: '🏭', desc: '房租較低、半導體園區與工業區多', effect: '薪水 −5%、房租較低', salary: 0.95, rent: 0.9, stats: {} },
+    { id: 'east', name: '東部', icon: '🏞️', desc: '空氣好、步調慢、觀光業多', effect: '健康 +5、薪水 −10%', salary: 0.9, rent: 0.85, stats: { health: 5 } },
+    { id: 'island', name: '離島', icon: '🏝️', desc: '人情味濃、交通不便', effect: '人緣 +5、薪水 −10%', salary: 0.9, rent: 0.85, stats: { social: 5 } },
   ];
 
   // 家庭背景卡（小幅度隨機）；allowance 是零用錢倍率
