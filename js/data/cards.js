@@ -324,7 +324,7 @@
       tip: '打工時要確認時薪有沒有達到基本工資、有沒有保勞健保。',
     },
     {
-      id: 'motor', stage: 's5', ages: [18, 18], icon: '🛵', title: '滿 18 歲了，要考機車駕照嗎？',
+      id: 'motor', stage: 's5', ages: [18, 18], must: true, icon: '🛵', title: '滿 18 歲了，要考機車駕照嗎？',
       text: '很多同學都去考機車駕照了。',
       options: [
         { label: '去考駕照', effects: { happy: 2 }, flag: 'license_motor', result: '考過了！記得戴安全帽、不超速。' },
@@ -476,10 +476,11 @@
       tip: '買東西前想想：是真的需要，還是因為別人有？',
     },
     {
-      id: 'certify', stages: ['s6', 's7', 's8'], repeat: true, when: [{ status: 'work' }], icon: '📜', title: '職訓局的證照班',
+      id: 'certify', stages: ['s6', 's7', 's8'], repeat: true, when: [{ any: [{ status: 'work' }, { status: 'seeking' }] }], icon: '📜', title: '職訓局的證照班',
       text: '政府的職訓班開課了，學費大部分有補助。',
       options: [
         { label: '考技術證照（水電、廚師、美髮…）', req: [{ noflag: 'cert_tech' }], effects: { study: 2 }, flag: 'cert_tech', result: '你拿到了技術士證照！' },
+        { label: '考機車駕照', req: [{ noflag: 'license_motor' }], effects: { happy: 1 }, flag: 'license_motor', result: '你拿到了機車駕照！騎車記得戴安全帽。' },
         { label: '考職業駕照', req: [{ noflag: 'license_pro' }, { flag: 'license_motor' }], effects: {}, flag: 'license_pro', result: '你拿到了職業駕照，可以開貨車、計程車。' },
         { label: '上照顧服務員訓練', req: [{ noflag: 'cert_care' }], effects: { social: 2 }, flag: 'cert_care', result: '你拿到結訓證書，可以從事長照工作。' },
         { label: '考導遊領隊證照', req: [{ noflag: 'cert_tour' }, { lang: 40 }], effects: { lang: 3 }, flag: 'cert_tour', result: '你拿到了導遊領隊證照。' },
