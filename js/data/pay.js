@@ -1,6 +1,6 @@
 // 薪水資料與公式。
 //
-// 月薪 ＝ 這個職業的全國平均月薪 × 年資 × 學歷 × 地區 × 證照與技能 × 升遷加薪 × 能力表現 × 物價
+// 月薪 ＝ 這個職業的全國平均月薪 × 年資 × 學歷 × 地區 × 工作單位大小 × 證照與技能 × 升遷加薪 × 能力表現 × 物價
 // 年終、獎金與加班費 ＝ 上面算出來的月薪 × 這個職業平均多領幾個月
 //
 // 資料來源：
@@ -8,6 +8,7 @@
 //  B 主計總處「114 年工業及服務業受僱員工全年總薪資中位數」（115/11/30 公布）：縣市、年齡差異
 //  C 勞動部「114 年初任人員薪資統計」：大學畢業平均 3.6 萬、研究所 5.3 萬 → 新人的起薪比例
 //  D 勞動部的調查不含公立學校、公務員、軍警消，以及自營工作：依公務員俸給表概略估計，或維持遊戲設定（est: true）
+// 工作單位大小的倍率，是對照來源 B 的年薪分布（最低 10% 37 萬、中位數 60.2 萬、前 10% 143.9 萬）調出來的，用 node tools/job_matrix.js 100 dist 檢查。
 // 證照、語言、學歷、升遷的加成是遊戲設定的合理值，不是官方統計。
 (function (LG) {
   const D = (LG.data = LG.data || {});
@@ -39,7 +40,7 @@
     if (p) {
       const flat = p[0] < 4; // 基層工作：新人和老手差不多
       j.salary = p[0];
-      D.payOf[j.id] = Object.assign({ start: flat ? 0.88 : 0.75, peak: flat ? 1.12 : 1.25, bonusM: Math.max(0, p[1] / p[0] - 12) }, p[2]);
+      D.payOf[j.id] = Object.assign({ start: flat ? 0.88 : 0.75, peak: flat ? 1.05 : 1.12, bonusM: Math.max(0, p[1] / p[0] - 12) }, p[2]);
     } else if (RANGE[j.id]) j.salary = RANGE[j.id];
     delete j.senior; // 年資改用下面的曲線算
   });
@@ -51,6 +52,18 @@
     if (!p) return 0.95 + 0.15 * Math.min(1, exp / 15); // 收入不固定的工作，年資影響小
     if (exp <= 10) return p.start + (1 - p.start) * (exp / 10);
     return 1 + (p.peak - 1) * Math.min(1, (exp - 10) / 15);
+  };
+
+  // 工作單位大小：同樣的工作，大公司、大醫院通常給得比較多。學力高的人比較容易進大單位
+  D.workplaces = [
+    { id: 'small', name: '在小型單位上班', mult: 0.72, flat: 0.88 },
+    { id: 'mid', name: '在中型單位上班', mult: 0.95, flat: 1 },
+    { id: 'big', name: '在大型單位上班', mult: 1.5, flat: 1.15 },
+  ];
+  D.pickWorkplace = function (r, study) {
+    const big = study >= 75 ? 0.28 : study >= 55 ? 0.18 : 0.1;
+    const small = study >= 75 ? 0.42 : study >= 55 ? 0.52 : 0.62;
+    return r < small ? 'small' : r < 1 - big ? 'mid' : 'big';
   };
 
   // 加成全部疊起來的上限

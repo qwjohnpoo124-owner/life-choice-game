@@ -227,12 +227,23 @@
         const at = st.flags.moved_north ? north : reg;
         const m = at.salary * (job.tech && at.techBonus ? at.techBonus : 1);
         if (Math.abs(m - 1) > 0.001) { mult *= m; steps.push([`在${at.name}工作`, m]); }
+        if (fixed && !['professor', 'pilot', 'attendant'].includes(job.id)) {
+          if (!st.workplace || st.workplace.job !== job.id) st.workplace = { job: job.id, size: D.pickWorkplace(rng(st, `workplace-${st.round}-${job.id}`).next(), st.stats.study) };
+          const wp = D.workplaces.find((x) => x.id === st.workplace.size);
+          const wm = job.salary < 4 ? wp.flat : wp.mult; // 基層工作大小單位差不多
+          mult *= wm;
+          steps.push([wp.name, wm]);
+        }
+        // 主計總處統計：薪水在 40 幾歲最高，之後慢慢下降
+        if (a > 50) { const old = Math.max(0.85, 1 - 0.012 * (a - 50)); mult *= old; steps.push(['50 歲以後', old]); }
       }
       // 加薪有上限：全國平均已經包含主管，所以基層工作最多 +20%，其他工作最多 +40%（主管、外派、挖角加起來）
       const bonus = Math.min(st.salaryBonus, D.payAvg(job) < 4 ? 0.2 : 0.4);
-      if (bonus) { mult *= 1 + bonus; steps.push(['升遷與加薪', 1 + bonus]); }
+      // 全國平均裡有一部分是升遷過的人，所以還沒升遷的人會比平均低一點
+      const promo = (D.payAvg(job) < 4 || !fixed ? 0.97 : 0.88) + bonus;
+      if (Math.abs(promo - 1) > 0.001) { mult *= promo; steps.push([bonus ? '升遷與加薪' : '還沒升遷', promo]); }
       // 能力表現看學力和人緣
-      const merit = clamp(1 + (st.stats.study - 50) / 400 + (st.stats.social - 50) / 600, 0.88, 1.15);
+      const merit = clamp(1 + (st.stats.study - 60) / 400 + (st.stats.social - 60) / 600, 0.88, 1.15);
       const fit = jobFit(st, job);
       const fitMult = fitPayMult(fit);
       mult *= merit * fitMult;

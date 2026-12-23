@@ -2,6 +2,7 @@
 // 用法：node tools/job_matrix.js [每種情況的局數，預設 20]
 //  一、薪水組合：地區 × 年資 × 技能 × 升遷 × 能力，全部算一遍
 //  二、完整人生：直接讓玩家做這份工作，省錢／亂花 × 完整／快速
+//  加上 dist：node tools/job_matrix.js 100 dist → 普通玩家的年薪分布，對照主計總處 114 年統計
 //  三、立志當某職業：從小照條件努力，看幾成的人當得到（天賦類工作另外指定天賦）
 const fs = require('fs');
 const os = require('os');
@@ -19,6 +20,7 @@ vm.createContext(ctx);
 const LG = ctx.window.LG;
 const G = LG.game, D = LG.data, M = LG.money, C = LG.cond;
 const N = +process.argv[2] || 20;
+const DIST = process.argv.includes('dist');
 
 // ───── 一、薪水組合 ─────
 function payMatrix(job) {
@@ -75,7 +77,8 @@ function wants(job) {
 const ACT = { study: ['homework', 'reading', 'learn'], health: ['exercise', 'rest'], social: ['friends', 'family'], literacy: ['reading', 'learn'], finance: ['money', 'learn'], happy: ['play', 'friends'] };
 
 function play(job, seed, mode, quick) {
-  const goal = mode === 'goal';
+  const avg = mode === 'avg'; // 普通人：先努力當上這份工作，之後隨意選
+  const goal = mode === 'goal' || avg;
   const saver = mode !== 'spend';
   const w = wants(job);
   let s = Math.abs([...seed].reduce((a, c) => a * 31 + c.charCodeAt(0), 7)) % 2147483648;
@@ -83,7 +86,7 @@ function play(job, seed, mode, quick) {
   const st = G.newGame({ name: '測試', gender: r() < 0.5 ? 'm' : 'f', seed, quick });
   if (goal && w.talent) st.talent = w.talent;
   G.beginLife(st);
-  const out = { got: null, years: 0, income: 0, lack: null, stress: 0, minMoney: 0 };
+  const out = { got: null, years: 0, income: 0, wage: [], lack: null, stress: 0, minMoney: 0 };
   let guard = 0;
   const optScore = (o, card) => {
     const e = o.effects || {};
@@ -119,7 +122,9 @@ function play(job, seed, mode, quick) {
       const m = st.rd.notes.find((n) => n.type === 'money');
       if (m) {
         if (![m.net, st.money].every(Number.isFinite)) throw new Error(`${job.name} 金額不是數字，${st.age} 歲`);
-        m.flow.in.filter((x) => /薪水|年終/.test(x.label)).forEach((x) => (out.income += x.v / st.costMult));
+        const got = m.flow.in.filter((x) => /薪水|年終/.test(x.label)).reduce((a, x) => a + x.v / st.costMult, 0);
+        out.income += got;
+        if (got && st.job === job.id) out.wage.push([st.age, got / (st.age - st.prevAge) / 10000, st.age - st.prevAge, (st.rd.payCalc ? st.rd.payCalc.steps : []).map(([l, m]) => [l.replace(/年資 .*/, '年資').replace(/在.*工作/, '地區'), m])]);
       }
       if (st.job === job.id) { out.years += st.age - st.prevAge; if (G.jobFit(st, job).stress.length) out.stress++; }
       if (st.rd.burnout) G.skipTime(st); else st.phase = 'time';
@@ -134,6 +139,7 @@ function play(job, seed, mode, quick) {
         if (st.stats.happy < 30) pref.unshift('play');
         if (st.stats.health < 30) pref.unshift('exercise');
       } else pref = saver ? ['money', 'exercise', 'learn', 'homework', 'family'] : ['play', 'friends', 'rest'];
+      if (avg && out.got != null) pref = acts.slice().sort(() => r() - 0.5);
       pref = pref.filter((x) => acts.includes(x));
       if (!pref.length) pref = acts;
       const picks = {};
@@ -162,7 +168,7 @@ function play(job, seed, mode, quick) {
         } else {
           const opts = card.options.map((o, i) => ({ o, i, ev: G.optionState(st, card, o) })).filter((x) => x.ev.ok);
           opts.sort((a, b) => optScore(b.o, card) - optScore(a.o, card));
-          G.choose(st, opts[0].i);
+          G.choose(st, (avg && out.got != null ? opts[Math.floor(r() * opts.length)] : opts[0]).i);
           if (st.job === job.id && out.got == null) out.got = st.age;
         }
       }
@@ -179,6 +185,11 @@ if (process.send) {
     if (!id) return process.exit(0);
     const job = D.jobById[id];
     const res = { id, name: job.name, err: [] };
+    const safe0 = (f) => { try { return f(); } catch (e) { res.err.push(e.message); return null; } };
+    if (DIST) {
+      res.dist = Array.from({ length: N }, (_, i) => safe0(() => play(job, 'D' + i + 'x', 'avg', false))).filter(Boolean).flatMap((x) => x.wage);
+      return process.send(res);
+    }
     const safe = (f) => { try { return f(); } catch (e) { res.err.push(e.message); return null; } };
     res.pay = safe(() => payMatrix(job));
     res.goal = {};
@@ -197,11 +208,53 @@ if (process.send) {
   const t0 = Date.now();
   let live = n;
   for (let i = 0; i < n; i++) {
-    const w = fork(__filename, [String(N)]);
+    const w = fork(__filename, [String(N)].concat(DIST ? ['dist'] : []));
     const next = () => w.send(queue.shift() || 0);
     w.on('message', (r) => { all[r.id] = r; next(); });
-    w.on('exit', () => { if (!--live) report(); });
+    w.on('exit', () => { if (!--live) (DIST ? distReport : report)(); });
     next();
+  }
+  // 對照主計總處 114 年「本國籍全時受僱員工」年薪（萬元）；職業人數比例用勞動部 114 年各大職類人數（主管由遊戲裡的升遷產生）
+  function distReport() {
+    const group = {
+      pro: [13.8, 'nurse pt pharmacist vet dentist doctor psych social preschool accountant actuary marketing designer reporter swe semi_proc ai_eng lawyer architect semi_equip'],
+      tech: [16.2, 'medtech realtor insurance aircraft pilot athlete tutor'],
+      office: [15.1, 'banker civil_p civil_h teacher'],
+      service: [11.3, 'clerk drinkshop waiter guard nail hair guide attendant carer chef baker'],
+      craft: [26.2, 'factory trucker builder electrician hvac mechanic cnc'],
+      basic: [5.5, 'logistics cleaner'],
+    };
+    const rare = { pilot: 0.01, athlete: 0.01, actuary: 0.02, ai_eng: 0.2, doctor: 0.3, dentist: 0.1, lawyer: 0.1, architect: 0.2, vet: 0.1, attendant: 0.1, pt: 0.2, psych: 0.1 }; // 人數很少的職業
+    const obs = [];
+    Object.values(group).forEach(([share, ids]) => {
+      const list = ids.split(' ');
+      const tot = list.reduce((a, id) => a + (rare[id] || 1), 0);
+      list.forEach((id) => {
+        const w = all[id].dist;
+        const y = w.reduce((a, x) => a + x[2], 0);
+        w.forEach(([age, v, yrs]) => obs.push([age, v, (share * (rare[id] || 1)) / tot * (yrs / y)]));
+      });
+    });
+    const q = (list, p) => {
+      const o = list.slice().sort((a, b) => a[1] - b[1]);
+      const t = o.reduce((a, x) => a + x[2], 0) * p;
+      let c = 0;
+      for (const x of o) { c += x[2]; if (c >= t) return x[1]; }
+    };
+    const mean = obs.reduce((a, x) => a + x[1] * x[2], 0) / obs.reduce((a, x) => a + x[2], 0);
+    const row = (n, g, t) => console.log(`${n}｜遊戲 ${g.toFixed(1)}｜台灣 ${t || '—'}${t ? `｜${g >= t ? '+' : ''}${Math.round((g / t - 1) * 100)}%` : ''}`);
+    [['最低 10%', 0.1, 37], ['最低 25%', 0.25, 45], ['中位數', 0.5, 60.2], ['前 25%', 0.75, 93.6], ['前 10%', 0.9, 143.9]].forEach(([n, p, t]) => row(n, q(obs, p), t));
+    row('平均', mean, 80.6);
+    const below = obs.filter((x) => x[1] < mean).reduce((a, x) => a + x[2], 0) / obs.reduce((a, x) => a + x[2], 0);
+    row('低於平均的人 %', below * 100, 68.1);
+    console.log('各年齡年薪中位數：');
+    [[0, 29, 51.9], [30, 39], [40, 49, 66], [50, 64], [65, 99, 46.3]].forEach(([a, b, t]) => { const o = obs.filter((x) => x[0] >= a && x[0] <= b); if (o.length) row(`${a}~${b} 歲`, q(o, 0.5), t); });
+    console.log('各係數平均（沒出現的當 1）：');
+    const st = {}; let tw = 0;
+    Object.values(all).forEach((r) => r.dist.forEach((x) => { tw += x[2]; x[3].forEach(([l, m]) => (st[l] = (st[l] || 0) + (m - 1) * x[2])); }));
+    console.log(Object.entries(st).map(([l, v]) => `${l} ×${(1 + v / tw).toFixed(3)}`).join('、'));
+    const e = Object.values(all).flatMap((r) => r.err);
+    console.log(e.length ? '問題：' + [...new Set(e)].join('\n') : '沒有錯誤');
   }
   function report() {
     const med = (a, p = 0.5) => { const b = a.slice().sort((x, y) => x - y); return b.length ? b[Math.floor((b.length - 1) * p)] : 0; };
