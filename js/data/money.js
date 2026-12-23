@@ -8,7 +8,7 @@
   // range：單年漲跌範圍；minAge／finance：解鎖條件；dividend：每年股息（現金）
   D.assets = [
     { id: 'fund', icon: '🧺', name: '大盤指數基金', kind: 'fund', minAge: 18, finance: 20, range: [-0.25, 0.3],
-      desc: '一次買很多家公司，分散風險。長期平均每年約 7%。', risk: '中' },
+      desc: '一次買很多家公司，分散風險。長期平均每年約 5%，但每年漲跌很大。', risk: '中' },
     { id: 'power', icon: '⚡', name: '穩穩電力', kind: 'stock', minAge: 18, finance: 30, range: [-0.05, 0.08], dividend: 0.04,
       desc: '公用事業，波動小、每年配發股息。', risk: '低' },
     { id: 'food', icon: '🍙', name: '好味食品', kind: 'stock', minAge: 18, finance: 30, range: [-0.1, 0.15],
@@ -30,7 +30,7 @@
     car: 45000, // 油錢、保養、牌照稅
     pet: 25000, // 飼料與醫療
     lotto: 10400, // 每期 100 元、一年約 104 期
-    kid: (age) => (age <= 6 ? 120000 : age <= 18 ? 150000 : 100000),
+    kid: (age) => (age <= 6 ? 180000 : age <= 18 ? 220000 : 150000), // 養到大學畢業約 450 萬（兩人分擔）
     babySubsidy: 100000, // 2026 年起每胎約 10 萬元（勞保生育給付＋補助）
   };
 

@@ -65,7 +65,7 @@
       let ret;
       if (a.kind === 'fund') {
         const g = r.next() + r.next() + r.next() - 1.5; // 近似常態分布
-        ret = 0.07 + g * 0.24;
+        ret = 0.055 + g * 0.24; // 長期平均約 5%（遊戲裡物價漲得慢，這裡用扣掉通膨後的報酬）
       } else {
         const u = (r.next() + r.next()) / 2;
         ret = a.range[0] + (a.range[1] - a.range[0]) * u;
@@ -96,9 +96,10 @@
   // add(side, label, 金額)：side 是 'in'（收入）或 'out'（支出）
   function yearly(st, years, add, notes) {
     const adult = st.age >= 18;
-    const share = st.home.partner === 'married' ? 0.6 : 1; // 結婚後兩人分擔
+    const share = st.home.partner === 'married' ? 0.6 : 1; // 結婚後兩人分擔（養小孩兩人各出一部分）
+    const cm = st.costMult || 1; // 固定開銷也會跟著物價上漲
     // 保險、車子、寵物、樂透
-    if (adult && st.flags.insured) add('out', '保險費', D.costs.insurance * years);
+    if (adult && st.flags.insured) add('out', '保險費', D.costs.insurance * cm * years);
     if (st.flags.savings_ins) {
       const plan = (st.inv.savIns = st.inv.savIns || { paid: 0, left: 6 });
       const n = Math.min(years, plan.left);
@@ -113,9 +114,9 @@
         }
       }
     }
-    if (st.flags.car) add('out', '油錢與保養', D.costs.car * years);
+    if (st.flags.car) add('out', '油錢與保養', D.costs.car * cm * years);
     const earning = ['work', 'retired', 'seeking'].includes(st.status); // 還在讀書時由爸媽負擔
-    if (st.home.pet && earning) add('out', '寵物飼料與醫療', D.costs.pet * years);
+    if (st.home.pet && earning) add('out', '寵物飼料與醫療', D.costs.pet * cm * years);
     // 退休後：資產多的人會多花一點在旅行和生活上（每年約總資產的 4%）
     if (st.status === 'retired') {
       const w = investTotal(st) + Math.max(0, st.money);
@@ -130,7 +131,7 @@
     st.home.kids.forEach((k) => {
       for (let y = 0; y < years; y++) {
         const ka = st.prevAge + y - k.born;
-        if (ka >= 0 && ka < 22) kidCost += D.costs.kid(ka);
+        if (ka >= 0 && ka < 22) kidCost += D.costs.kid(ka) * cm;
       }
     });
     if (kidCost) {
@@ -173,7 +174,7 @@
     const before = investTotal(st);
     for (let y = 0; y < years; y++) marketYear(st, st.prevAge + y + 1, notes);
     st.inv.deposit *= Math.pow(1 + DEPOSIT_RATE, years);
-    if (st.inv.house) st.inv.house *= Math.pow(1.015, years); // 房價長期緩慢上漲
+    if (st.inv.house) st.inv.house *= Math.pow(1.005, years); // 房價長期緩慢上漲（大漲時另有「房價上漲」事件）
     const div = (st.inv.units.power || 0) * st.market.price.power * D.assetById.power.dividend * years;
     if (div >= 1) add('in', '股息', div);
     return investTotal(st) - before;
@@ -196,7 +197,10 @@
     }
     cover(st, notes);
     if (st.money < 0) {
-      const interest = -st.money * (Math.pow(1 + CARD_RATE, years) - 1);
+      // 信用卡額度有限：額度內是循環利息 15%；超過額度的欠款被催收，改算法定遲延利息 5%
+      const limit = Math.max(300000, (st.lastSalary || 3) * 10000 * 3);
+      const debt = -st.money;
+      const interest = Math.min(debt, limit) * (Math.pow(1 + CARD_RATE, years) - 1) + Math.max(0, debt - limit) * (Math.pow(1.05, years) - 1);
       st.money -= interest;
       st.spent.interest += interest;
       add('out', '信用卡循環利息', interest);
@@ -213,7 +217,7 @@
   function debtCourt(st, notes) {
     const bad = -Math.min(0, st.money) + st.loans.filter((l) => BAD_DEBT.includes(l.id)).reduce((s2, l) => s2 + l.balance, 0);
     const yearIncome = Math.max(st.lastSalary * 10000 * 12, 350000);
-    if (bad < Math.max(3000000, yearIncome * 4) || (st.home.cool.court || 0) > st.round) return;
+    if (bad < Math.max(1500000, yearIncome * 3) || (st.home.cool.court || 0) > st.round) return;
     const pay = Math.round(Math.min(bad, yearIncome * 1.5));
     st.money = 0;
     st.loans = st.loans.filter((l) => !BAD_DEBT.includes(l.id));

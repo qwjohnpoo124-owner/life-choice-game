@@ -156,6 +156,8 @@
     return m;
   }
 
+  const MIN_WAGE = 29500; // 2026 年基本工資（月薪）
+
   // 綜合所得稅：年薪扣掉免稅額與扣除額（約 44.6 萬）後，依級距累進
   const TAX_BRACKETS = [[590000, 0.05], [1330000, 0.12], [2660000, 0.2], [4980000, 0.3], [Infinity, 0.4]];
   function incomeTax(yearly, infl) {
@@ -186,25 +188,34 @@
       else flow[side].push({ label, v });
     };
     const a = st.age;
-    const share = st.home && st.home.partner === 'married' ? 0.6 : 1; // 結婚後兩人分擔房租和生活費
-    const frugal = st.money < 0 ? 0.85 : 1; // 有卡債時會省吃儉用
+    // 結婚後兩人分擔：兩個人一起生活的開銷約是一個人的 1.5 倍，各付一半＝0.75；房子大一點，房租各付約 0.65
+    const married = st.home && st.home.partner === 'married';
+    const share = married ? 0.75 : 1;
+    const rentShare = married ? 0.65 : 1;
+    const frugal = st.money < 0 ? 0.8 : 1; // 有卡債時會省吃儉用
     let income = 0;
     if (st.status === 'work' && st.job) {
       const job = D.jobById[st.job];
       const monthly = jobSalary(st, job, 'salary-' + st.round);
       st.lastSalary = monthly;
       // 薪水會跟著物價慢慢調整（st.costMult），但放著不動的現金不會
-      let mult = reg.salary * (st.flags.moved_north ? 1.2 : 1) * (1 + st.salaryBonus) * st.costMult;
+      // 加薪有上限：基層工作（月薪 3.5 萬以下）最多 +25%，其他工作最多 +60%（主管、外派、挖角加起來）
+      const basePay = Array.isArray(job.salary) ? (job.salary[0] + job.salary[1]) / 2 : job.salary;
+      const bonus = Math.min(st.salaryBonus, basePay <= 3.5 ? 0.25 : 0.6);
+      let mult = reg.salary * (st.flags.moved_north ? 1.2 : 1) * (1 + bonus) * st.costMult;
       if (job.tech && reg.techBonus) mult *= reg.techBonus;
       // 調薪看年資、學力和人緣
       const seniority = Math.min(1.4, 1 + 0.015 * (a - st.jobStart));
       const merit = clamp(1 + (st.stats.study - 50) / 400 + (st.stats.social - 50) / 600, 0.88, 1.15);
       const fit = jobFit(st, job);
       const fitMult = fitPayMult(fit);
-      income = monthly * 10000 * 12 * mult * (job.senior ? 1 : seniority) * merit * fitMult * years;
-      if (fitMult < 1) {
+      const full = monthly * 10000 * 12 * mult * (job.senior ? 1 : seniority) * merit * years;
+      income = full * fitMult;
+      // 領固定月薪的工作，不能低於基本工資（2026 年每月 29,500 元）；接案、創業、網紅這類收入不固定的工作沒有保障
+      if (!Array.isArray(job.salary)) income = Math.max(income, MIN_WAGE * 12 * st.costMult * years);
+      if (income < full * 0.97) {
         const lack = fit.pay.map((x) => `${x.name}只有 ${x.have}（要 ${x.min}）`).join('、');
-        notes.push({ type: 'bad', text: `當${job.name}需要好的${fit.pay.map((x) => x.name).join('和')}，你的${lack}，客人和案子變少，收入少了 ${Math.round((1 - fitMult) * 100)}%。` });
+        notes.push({ type: 'bad', text: `當${job.name}需要好的${fit.pay.map((x) => x.name).join('和')}，你的${lack}，客人和案子變少，收入少了 ${Math.round((1 - income / full) * 100)}%。` });
       }
       // 收入不固定的工作連續兩次收入很低：問問看要不要換工作
       st.lowPay = job.skew && monthly < 2.6 ? (st.lowPay || 0) + 1 : 0;
@@ -219,7 +230,7 @@
       add('out', '所得稅', incomeTax(income / years, st.costMult) * years);
       const rent = st.flags.house ? 0 : 7000 * reg.rent * (st.flags.moved_north ? 2 : 1) * st.rentMult;
       add('out', '生活費', 14000 * st.costMult * 12 * years * share * frugal);
-      add('out', '房租', rent * 12 * years * share);
+      add('out', '房租', rent * 12 * years * rentShare);
     } else if (st.status === 'retired') {
       // 勞保年金有投保薪資上限，每月最多約 3.5 萬；沒工作過的人領國民年金約 8 千
       const pension = st.jobsHad.length ? clamp(12000 + st.lastSalary * 10000 * 0.15, 12000, 35000) : 8000;
@@ -228,7 +239,7 @@
       add('in', a >= 65 ? '勞保年金與勞退' : '提早退休金', income);
       add('out', '生活費', 20000 * st.costMult * 12 * years * share * frugal);
     } else if (st.status === 'seeking') {
-      add('out', '生活費', 8000 * 12 * years);
+      add('out', '生活費', 8000 * st.costMult * 12 * years * frugal); // 找工作時住家裡、省著用
     } else if (a >= 7 && a <= 18) {
       const per = a <= 12 ? 6000 : a <= 15 ? 10000 : 15000;
       add('in', '零用錢與紅包', (per * fam.allowance + 2000) * years);
@@ -237,15 +248,16 @@
       const care = st.home && st.home.care && st.home.care.grand ? 1.5 : 1;
       add('out', '孝親費', 5000 * 12 * years * care);
     }
-    if (st.flags.daily_tea && a >= 18) add('out', '手搖飲', 20000 * years);
-    if (st.flags.chronic && a >= 18) add('out', '醫藥費', 24000 * years); // 慢性病每年的醫藥費
+    if (st.flags.daily_tea && a >= 18) add('out', '手搖飲', 20000 * st.costMult * years);
+    if (st.flags.chronic && a >= 18) add('out', '醫藥費', 24000 * st.costMult * years); // 慢性病每年的醫藥費
     const invChange = LG.money ? LG.money.yearly(st, years, add, notes) : 0;
-    // 收入越高，生活開銷通常也越高：扣掉其他支出後，多出來的錢約花掉一半
+    // 收入越高，生活開銷通常也越高：扣掉其他支出後，多出來的錢會花掉一部分。
+    // 花掉多少看理財力：理財力 20 約花 72%，50 約花 60%，80 約花 48%；有「先存再花」習慣再少花 10%。
     const sumOut = flow.out.reduce((s, x) => s + x.v, 0);
     const sumIn = flow.in.reduce((s, x) => s + x.v, 0);
     if (st.status === 'work') {
-      const extra = Math.max(0, sumIn - sumOut) * (st.flags.saver ? 0.45 : 0.55);
-      add('out', '吃喝玩樂與購物', extra);
+      const rate = clamp(0.8 - st.stats.finance / 250, 0.45, 0.75) - (st.flags.saver ? 0.1 : 0);
+      add('out', '吃喝玩樂與購物', Math.max(0, sumIn - sumOut) * rate);
     }
     let net = flow.in.reduce((s, x) => s + x.v, 0) - flow.out.reduce((s, x) => s + x.v, 0);
     st.money += net;
@@ -930,7 +942,7 @@
     const exp = ['started_biz', 'abroad', 'expat', 'exchange', 'moved_north'].filter((f) => st.flags[f]).length;
     const family = st.home && (st.home.partner === 'married' || st.home.kids.length) ? 3 : 0;
     const cand = [
-      { id: 'rich', name: '富足安穩', icon: '💰', score: worth >= 30000000 ? 60 + (15 * Math.log10(worth / 30000000)) / Math.log10(5) : 0, text: '你懂得存錢和理財，晚年過得安穩又自在。' },
+      { id: 'rich', name: '富足安穩', icon: '💰', score: worth >= 20000000 ? 60 + (15 * Math.log10(worth / 20000000)) / Math.log10(5) : 0, text: '你懂得存錢和理財，晚年過得安穩又自在。' },
       { id: 'scholar', name: '學者之路', icon: '🎓', score: lin(a.study, 57, 78.7) + (st.edu.level >= 5 ? 8 : 0), text: '你一路學習，用知識開出了許多條路。' },
       { id: 'social', name: '溫暖人緣', icon: '🤝', score: lin(a.social, 53, 61.6) + family + (st.flags.cared_parents ? 2 : 0), text: '你身邊總是有朋友和家人，大家都很喜歡你。' },
       { id: 'health', name: '健康長壽', icon: '🌿', score: lin(a.health, 65.7, 74.3) + (st.deathAge >= 88 ? 3 : 0), text: '你照顧好自己的身體，活得健康又有活力。' },
