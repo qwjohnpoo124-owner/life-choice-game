@@ -53,6 +53,9 @@
     return 1 + (p.peak - 1) * Math.min(1, (exp - 10) / 15);
   };
 
+  // 加成全部疊起來的上限
+  D.payCap = (j) => Math.max(j.salary >= 15 ? 1.5 : j.salary >= 8 ? 1.7 : 2, D.payOf[j.id] ? D.payOf[j.id].peak * 1.2 : 0);
+
   const MIN = 2.95; // 2026 年基本工資（萬）
   D.payAvg = (j) => (Array.isArray(j.salary) ? (j.salary[0] + j.salary[1]) / 2 : j.salary);
   const r1 = (x) => Math.round(x * 10) / 10;

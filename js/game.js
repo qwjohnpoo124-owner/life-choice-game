@@ -237,6 +237,9 @@
       const fitMult = fitPayMult(fit);
       mult *= merit * fitMult;
       if (Math.abs(merit * fitMult - 1) >= 0.01) steps.push(['能力表現', merit * fitMult]);
+      // 同一種工作裡，領最多的人大約是平均的 2 倍；平均越高的工作，倍數越小
+      const cap = D.payCap(job);
+      if (fixed && mult > cap) { steps.push(['這一行的薪水上限', cap / mult]); mult = cap; }
       if (infl > 1.001) steps.push(['物價調整', infl]);
       let pay = base * 10000 * mult * infl; // 每月
       // 領固定月薪的工作，不能低於基本工資（2026 年每月 29,500 元）；接案、創業、網紅這類收入不固定的工作沒有保障
@@ -389,6 +392,8 @@
     if (st.age >= 35 && !st.flags.ai_wave) {
       st.flags.ai_wave = true;
       rd.notes.push({ type: 'news', text: '新聞：AI 浪潮來了！有些工作需求下降，也出現了新工作，例如 AI 工程師。' });
+      // 已經有能力當 AI 工程師的人，馬上可以看看要不要換工作
+      if (st.job && C.evaluate(st, D.jobById.ai_eng.req).ok) rd.forceJobs = true;
     }
 
     // 夜校／空中大學進度
@@ -452,8 +457,11 @@
   function drawCards(st) {
     const r = rng(st, 'cards-' + st.round);
     const pool = D.cards.filter((c) => !c.manual && cardEligible(st, c));
-    const must = pool.filter((c) => c.must);
-    const rest = r.shuffle(pool.filter((c) => !c.must));
+    // 快速模式回合少，考證照的卡片保證出現兩次，不然很多技術工作永遠當不到
+    const need = (c) => c.must || (st.quick && c.id === 'certify' && (st.certSeen || 0) < 2);
+    const must = pool.filter(need);
+    const rest = r.shuffle(pool.filter((c) => !need(c)));
+    if (must.some((c) => c.id === 'certify')) st.certSeen = (st.certSeen || 0) + 1;
     const n = st.quick ? 1 : r.chance(0.5) ? 2 : 1;
     const picked = must.concat(rest.slice(0, Math.max(0, n - must.length)));
     st.rd.queue = picked.map((c) => c.id);
