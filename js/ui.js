@@ -989,6 +989,7 @@
           ${p > 0 ? '<button class="btn" id="prev">◀ 上一頁</button>' : ''}
           ${p < pages.length - 1 ? '<button class="btn primary" id="next">下一頁 ▶</button>' : '<button class="btn primary" id="again">再玩一次</button>'}
         </div>
+        <div class="end-nav"><button class="btn" id="dlResult">📥 下載結果</button></div>
         <div class="summary-card">代碼 <b class="code">${esc(G.codeOf(st))}</b>${st.quick ? '・⚡快速模式' : ''}：同一個代碼的同學運氣都一樣，比比看大家的人生有什麼不同！</div>
       </div>`;
     root.querySelectorAll('.end-tabs .tab').forEach((b) => (b.onclick = () => { ui.endPage = +b.dataset.p; render(); }));
@@ -996,6 +997,8 @@
     if (prev) prev.onclick = () => { ui.endPage--; render(); };
     const next = root.querySelector('#next');
     if (next) next.onclick = () => { ui.endPage++; render(); };
+    const dl = root.querySelector('#dlResult');
+    dl.onclick = () => downloadResult(dl);
     const again = root.querySelector('#again');
     if (again) again.onclick = () => { G.clearSave(); st = null; ui.screen = 'start'; render(); };
     root.querySelectorAll('.qz-opt').forEach((b) => (b.onclick = () => {
@@ -1050,7 +1053,7 @@
   }
 
   // 人生摘要卡：全班同一局時，可以拿來互相比較
-  function lifeCard(e) {
+  function lifeRows(e) {
     const rows = [
       ['結局', `${e.type.icon} ${e.type.name}`],
       ['壽命', `${e.deathAge} 歲`],
@@ -1062,14 +1065,73 @@
       ['家庭', `${st.home.partner === 'married' ? '結婚' : '單身'}${st.home.kids.length ? `・${st.home.kids.length} 個孩子` : ''}`],
     ];
     if (st.quiz && st.quiz.items.every((_, i) => st.quiz.ans[i] != null)) rows.push(['小測驗', `答對 ${st.quiz.items.filter((it, i) => it.opts[st.quiz.ans[i]].ok).length} / ${st.quiz.items.length} 題`]);
+    return rows;
+  }
+  function startText() {
     const reg = D.regions.find((r) => r.id === st.region);
     const fam = D.families.find((f) => f.id === st.family);
     const tal = D.talents.find((t) => t.id === st.talent);
+    return `${reg.icon}${reg.name}・${fam.icon}${fam.name}・${tal.icon}${tal.name}`;
+  }
+  function lifeCard(e) {
+    const rows = lifeRows(e);
     return `<div class="life-card">
       <div class="lc-head"><b>${esc(st.name)} 的人生摘要卡</b><span>代碼 <b class="code">${esc(G.codeOf(st))}</b>${st.quick ? '・⚡快速' : ''}</span></div>
-      <div class="lc-start">起點：${reg.icon}${reg.name}・${fam.icon}${fam.name}・${tal.icon}${tal.name}</div>
+      <div class="lc-start">起點：${startText()}</div>
       <dl>${rows.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
     </div>`;
+  }
+
+  // ───────── 下載結果：把這一局存成一張圖片 ─────────
+  async function downloadResult(btn) {
+    const e = st.ending;
+    const old = btn.innerHTML;
+    btn.disabled = true;
+    btn.textContent = '圖片製作中…';
+    try {
+      const url = await LG.result.make({
+        name: st.name, icon: e.type.icon, ending: e.type.name, text: e.type.text, start: startText(),
+        art: ART && ART.src('ending_' + e.type.id),
+        rows: lifeRows(e).filter(([k]) => k !== '結局' && k !== '稱號').concat([['做過的選擇', `${st.choices} 個`]]),
+        titles: e.titles.map((t) => `${t.icon} ${t.name}`),
+        redo: e.redo.slice(0, 3),
+        code: G.codeOf(st), quick: st.quick,
+        url: /^https?:$/.test(location.protocol) ? location.host + location.pathname.replace(/index\.html$/, '') : '',
+      });
+      const blob = LG.result.toBlob(url);
+      const name = `人生選擇題_${st.name}_${e.type.name}.jpg`.replace(/[\\/:*?"<>|\s]/g, '');
+      LG.result.save(blob, name);
+      showResult(url, blob, name, btn);
+    } catch (err) {
+      console.error(err);
+      alert('圖片沒有做成功，請再按一次。也可以直接截圖保存。');
+    }
+    btn.disabled = false;
+    btn.innerHTML = old;
+  }
+  // 預覽視窗：有些手機 App 內建的瀏覽器不能直接下載，可以長按圖片儲存
+  function showResult(url, blob, name, btn) {
+    let file = null;
+    try {
+      const f = new File([blob], name, { type: 'image/jpeg' });
+      if (navigator.canShare && navigator.canShare({ files: [f] })) file = f;
+    } catch (err) { /* 不支援分享時就不顯示按鈕 */ }
+    const box = document.createElement('div');
+    box.className = 'dl-mask';
+    box.innerHTML = `<div class="dl-box" role="dialog" aria-modal="true" aria-label="下載結果">
+      <p><b>圖片做好了！</b>已經開始下載。如果沒有看到檔案，可以長按（或按右鍵）下面的圖片來儲存。</p>
+      <div class="dl-view"><img src="${url}" alt="${esc(st.name)}的人生結果圖片"></div>
+      <div class="dl-btns"><button class="btn" id="dlAgain">再下載一次</button>${file ? '<button class="btn" id="dlShare">分享圖片</button>' : ''}<button class="btn primary" id="dlClose">關閉</button></div>
+    </div>`;
+    const onKey = (ev) => { if (ev.key === 'Escape') close(); };
+    const close = () => { document.removeEventListener('keydown', onKey); box.remove(); if (btn.isConnected) btn.focus(); };
+    document.addEventListener('keydown', onKey);
+    box.onclick = (ev) => { if (ev.target === box) close(); };
+    document.body.appendChild(box);
+    box.querySelector('#dlAgain').onclick = () => LG.result.save(blob, name);
+    if (file) box.querySelector('#dlShare').onclick = () => navigator.share({ files: [file] }).catch(() => {});
+    box.querySelector('#dlClose').onclick = close;
+    box.querySelector('#dlClose').focus();
   }
 
   // ───────── 人生地圖：升學樹＋職業樹 ─────────
